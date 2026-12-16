@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apontamento de operações – Permetal (prévia)</title>
+<meta name="claude:search" content="Prévia de um app para tablet de chão de fábrica. O operador seleciona a OP, inicia e finaliza operações com um toque, e o tempo é comparado ao tempo da ficha de custo. A câmera de cada posto detecta o clarão da solda ou a peça na bancada e o movimento, e alerta quando há peça sem OP apontada. Tem tabela de registros com desvio em R$ e exportação em CSV, em tema claro e escuro.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6a6a64;--line:#dedcd5;--acc:#c2410c;--acc-ink:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--soft:#fdf0e8}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#211f1d;--ink:#f1efe9;--mute:#a09d93;--line:#38352f;--acc:#f97316;--acc-ink:#1a1008;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--soft:#2c211a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 18px 0;max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.demo{margin:12px 0 0;padding:10px 12px;border:1px dashed var(--warn);border-radius:10px;color:var(--warn);font-size:14px;background:transparent}
+nav{display:flex;gap:6px;margin:14px 0 0;border-bottom:1px solid var(--line)}
+nav button{flex:1;min-height:52px;font-family:inherit;font-weight:600;font-size:16px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:16px 18px 40px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+select,input[type=text],input[type=number]{width:100%;min-height:48px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;min-height:36px;accent-color:var(--acc)}
+.btn{min-height:56px;padding:0 20px;font-family:inherit;font-weight:600;font-size:17px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.sm{min-height:44px;font-size:15px;padding:0 14px}
+.ops{display:grid;gap:8px}
+.op{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
+.op[aria-pressed=true]{border:2px solid var(--acc);background:var(--soft)}
+.op small{color:var(--mute);display:block;font-size:13px}
+.tag{font-size:12px;border:1px solid var(--warn);color:var(--warn);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.tag.arc{border-color:var(--acc);color:var(--acc)}
+.clock{font:700 56px/1 ui-monospace,Menlo,Consolas,monospace;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>*{flex:1 1 140px}
+.state{font-size:14px;color:var(--mute);min-height:20px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mute)}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.badge.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+canvas.chart{width:100%;height:150px;display:block;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.view{width:min(100%,calc(55vh*var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);margin:12px auto 0;border:1px solid var(--line);border-radius:10px;background:#000;overflow:hidden;position:relative;touch-action:none}
+.view video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+.roi{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 999px rgba(0,0,0,.5);touch-action:none;cursor:move}
+.hd{position:absolute;width:30px;height:30px;background:var(--acc);border-radius:6px;opacity:.92;touch-action:none}
+.hd.nw{left:-2px;top:-2px;cursor:nwse-resize}.hd.ne{right:-2px;top:-2px;cursor:nesw-resize}.hd.sw{left:-2px;bottom:-2px;cursor:nesw-resize}.hd.se{right:-2px;bottom:-2px;cursor:nwse-resize}
+.roi .rl{position:absolute;left:36px;top:4px;font-size:12px;color:#fff;background:rgba(0,0,0,.6);padding:1px 8px;border-radius:99px;pointer-events:none}
+@media (max-width:600px){main{padding:12px 12px 40px}header{padding:12px 12px 0}.clock{font-size:48px}.btn{flex:1 1 100%}body{-webkit-tap-highlight-color:transparent}}
+.view .lbl{position:absolute;left:8px;top:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:1px 8px;border-radius:99px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{color:var(--mute);font-weight:600;font-size:13px}
+.scroll{overflow-x:auto}
+.pos{color:var(--bad)}.neg{color:var(--ok)}
+.empty{color:var(--mute);padding:14px 0}
+</style>
+
+<header>
+  <h1>Apontamento de operações</h1>
+  <p class="sub">Tempo real de cada operação, comparado ao tempo da ficha de custo.</p>
+  <p class="demo">Prévia com dados de exemplo. As OPs são as duas do piloto (pedido 3446 item 1 e pedido 3470 item 3), com os tempos das fichas 021090 e 000839. A câmera do tablet só liga na versão instalada; aqui o teste usa simulador ou vídeo gravado.</p>
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-t="posto" aria-selected="true">Posto</button>
+    <button role="tab" data-t="solda" aria-selected="false">Câmera do posto</button>
+    <button role="tab" data-t="reg" aria-selected="false">Registros <span id="cnt"></span></button>
+  </nav>
+</header>
+
+<main>
+<section id="t-posto">
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>1. OP no posto</h2>
+        <label for="opSel">Código lido do QR da OP</label>
+        <select id="opSel"></select>
+        <p class="note" id="opInfo"></p>
+      </div>
+      <div class="card">
+        <h2>2. Operação</h2>
+        <div class="ops" id="opsList"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>3. Apontar</h2>
+        <div class="state" id="curName">Escolha uma operação.</div>
+        <div class="clock" id="clock">00:00:00</div>
+        <div class="state" id="runState">Parado</div>
+        <div class="row" style="margin-top:12px">
+          <div><label for="qty">Peças feitas</label><input id="qty" type="number" min="1" inputmode="numeric"></div>
+          <div><label for="rate">R$ por minuto (mão de obra)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="a confirmar"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn pri" id="bStart">Iniciar</button>
+          <button class="btn" id="bPause" disabled>Parada</button>
+          <button class="btn bad" id="bStop" disabled>Finalizar</button>
+        </div>
+        <div id="pauseBox" hidden style="margin-top:12px">
+          <label for="pauseWhy">Motivo da parada</label>
+          <select id="pauseWhy"><option>Falta de material</option><option>Setup / troca de ferramenta</option><option>Manutenção</option><option>Outro</option></select>
+        </div>
+        <p class="note">O tempo de parada não entra no tempo líquido. O desvio compara o tempo líquido por peça com o da ficha.</p>
+      </div>
+      <div class="card" id="lastCard" hidden>
+        <h2>Último registro</h2>
+        <div id="lastRec"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="t-solda" hidden>
+  <div class="grid2">
+    <div>
+      <div class="card">
+        <h2>Posto e fonte da imagem</h2>
+        <label for="postoSel">Posto</label>
+        <select id="postoSel"></select>
+        <label for="modeSel" style="margin-top:10px">O que a câmera detecta</label>
+        <select id="modeSel"><option value="arco">Clarão da solda (arco aberto)</option><option value="presenca">Peça na bancada e movimento</option></select>
+        <label for="srcSel" style="margin-top:10px">Fonte</label>
+        <select id="srcSel">
+          <option value="sim">Simulador (teste)</option>
+          <option value="file">Vídeo gravado</option>
+          <option value="cam">Câmera do tablet</option>
+        </select>
+        <div id="fileBox" hidden style="margin-top:10px"><label for="fileIn">Arquivo de vídeo</label><input id="fileIn" type="file" accept="video/*"></div>
+        <div id="speedBox" style="margin-top:10px"><label for="speed">Velocidade do simulador</label>
+          <select id="speed"><option value="1">Tempo real (×1)</option><option value="10">×10</option><option value="30" selected>×30</option></select></div>
+        <div class="view" style="margin-top:12px" id="view"><div class="lbl" id="viewLbl">SIMULADO</div></div>
+        <p class="note" id="srcMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Ajustes do posto</h2>
+        <div id="armBox">
+          <label for="thr">Limite de brilho do arco: <b id="thrV">120</b> (0 a 255)</label>
+          <input id="thr" type="range" min="40" max="240" value="120">
+        </div>
+        <div id="presBox" hidden>
+          <label for="pthr">Peça na bancada: diferença da bancada vazia acima de <b id="pthrV">12</b></label>
+          <input id="pthr" type="range" min="3" max="50" value="12">
+          <label for="mthr" style="margin-top:8px">Movimento: variação entre imagens acima de <b id="mthrV">5</b></label>
+          <input id="mthr" type="range" min="1" max="30" value="5">
+          <div class="row" style="margin-top:8px"><button class="btn sm" id="bRef">Capturar bancada vazia</button></div>
+          <label style="display:flex;gap:10px;align-items:center;margin-top:10px;color:var(--ink)"><input id="auto" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Registrar sozinho pela presença da peça</label>
+        </div>
+        <div class="row" style="margin-top:8px;align-items:center"><span class="note" id="roiNote" style="margin:0">Na imagem, arraste o retângulo sobre a área a analisar e puxe os cantos para ajustar. O resto da imagem é ignorado.</span><button class="btn sm" id="bRoiReset" style="flex:0 0 auto">Restaurar área</button></div>
+        <label for="idle" style="margin-top:8px" id="idleLbl">Fim da peça após sem arco por (s)</label>
+        <input id="idle" type="number" min="5" value="90" inputmode="numeric">
+        <p class="note" id="adjNote">Câmera fixa, só enquadrando a peça. Com exposição automática ligada, o brilho médio pode variar; no tablet o ideal é travar a exposição.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Monitoramento</h2>
+        <div class="row" style="align-items:center">
+          <button class="btn pri" id="bMon">Iniciar monitoramento</button>
+          <div style="flex:0 0 auto"><span class="badge" id="arcBadge">sem arco</span></div>
+        </div>
+        <canvas class="chart" id="chart" style="margin-top:12px" aria-label="Brilho da imagem nos últimos 120 segundos"></canvas>
+        <p class="note" id="chartNote">Últimos 120 s. Linha tracejada: limite. Faixas coloridas: arco aberto.</p>
+        <div class="kpis" style="margin-top:12px">
+          <div class="kpi"><b id="kPieces">0</b><span id="kl1">Peças detectadas</span></div>
+          <div class="kpi"><b id="kArc">00:00</b><span id="kl2">Arco na peça atual</span></div>
+          <div class="kpi"><b id="kBursts">0</b><span id="kl3">Acendimentos</span></div>
+          <div class="kpi"><b id="kCycle">00:00</b><span id="kl4">Ciclo da peça atual</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Peças detectadas</h2>
+        <div id="pieceLog" class="empty">Nenhuma ainda. Inicie o monitoramento.</div>
+        <p class="note" id="weldNote"></p>
+      </div>
+      <div class="card">
+        <h2>Alertas</h2>
+        <div id="alertLog" class="empty">Nenhum alerta.</div>
+        <p class="note">Peça na bancada sem OP ou operação apontada, e OP apontada com bancada vazia por mais de 60 s.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="t-reg" hidden>
+  <div class="card">
+    <h2>Registros</h2>
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi"><b id="sCount">0</b><span>Registros</span></div>
+      <div class="kpi"><b id="sDev">–</b><span>Desvio de tempo (média)</span></div>
+      <div class="kpi"><b id="sRs">–</b><span>Desvio em R$ (soma)</span></div>
+      <div class="kpi"><b id="sStop">00:00</b><span>Tempo parado</span></div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn pri sm" id="bCsv">Baixar CSV</button>
+      <button class="btn sm" id="bCopy">Copiar tabela</button>
+      <button class="btn sm" id="bClear">Limpar registros</button>
+    </div>
+    <div class="state" id="regMsg"></div>
+    <div class="scroll"><table id="tbl"><thead><tr>
+      <th>Hora</th><th>OP</th><th>Operação</th><th>Origem</th><th>Líquido</th><th>Parada</th><th>Peças</th><th>s/peça</th><th>Ficha s/peça</th><th>Desvio</th><th>Desvio R$</th>
+    </tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="empty" id="regEmpty">Sem registros. Aponte uma operação ou rode o simulador de solda.</div>
+  </div>
+  <div class="card">
+    <h2>Avisos no Telegram</h2>
+    <label for="tgTok">Token do bot</label>
+    <input id="tgTok" type="password" autocomplete="off" placeholder="123456789:AAE...">
+    <label for="tgChat" style="margin-top:10px">ID do chat ou grupo</label>
+    <div class="row" style="align-items:center"><input id="tgChat" type="text" inputmode="numeric" placeholder="ex.: -1001234567890"><button class="btn sm" id="tgFind" style="flex:0 0 auto">Descobrir</button></div>
+    <div style="margin-top:12px;display:grid;gap:8px;font-size:15px">
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgA" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Alertas: peça sem OP apontada e bancada vazia com OP aberta</label>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgD" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Desvio de tempo acima de <input id="tgLim" type="number" min="1" value="20" style="width:80px;min-height:40px"> %</label>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgP" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)"> Aviso a cada peça concluída (gera muitas mensagens)</label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn pri sm" id="tgSave">Salvar</button><button class="btn sm" id="tgTest">Enviar teste</button></div>
+    <div class="state" id="tgMsg" style="margin-top:8px"></div>
+    <p class="note">Funciona só na versão baixada, com internet. Token e ID ficam guardados apenas neste celular. Para criar o bot: no Telegram, abra @BotFather, envie /newbot e copie o token. Depois escreva uma mensagem ao bot, ou adicione-o a um grupo e escreva nele, e toque em Descobrir. Mensagens repetidas do mesmo aviso são limitadas a uma a cada 2 minutos.</p>
+  </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ---------- dados do piloto (tempos da ficha, em segundos por peça) ---------- */
+var OPS={
+ "3446-01":{ficha:"021090",prod:"Piso Urban 690×1000",qty:127,ops:[
+  {n:"Cortar fios",t:41},{n:"Cortar barras",t:69},{n:"Furar cantoneira",t:91},{n:"Cronear",t:34},{n:"Cortar piso",t:84},
+  {n:"Soldar cantoneira",t:1447,arc:true,rate:3.23},{n:"Embalar",t:60}]},
+ "3470-03":{ficha:"000839",prod:"Artis 2114×2170 pré-zincado",qty:7,ops:[
+  {n:"Cortar fios",t:87},{n:"Cortar barra",t:106},{n:"Cronear",t:119},{n:"Cortar gradil",t:53},{n:"Emoldurar",t:72},
+  {n:"Soldar olhete",t:99,arc:true,semOP:true},{n:"Embalar",t:60}]}
+};
+var KEY="perm_apont_v1";
+var st={op:"3446-01",oi:null,run:null,recs:[]};
+function $(i){return document.getElementById(i)}
+function pad(n){return n<10?"0"+n:""+n}
+function fmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?pad(h)+":"+pad(m)+":"+pad(s%60):pad(m)+":"+pad(s%60)}
+function brl(v){return v==null?"–":v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function pct(v){return v==null?"–":(v>0?"+":"")+v.toFixed(1).replace(".",",")+"%"}
+function load(){try{var j=localStorage.getItem(KEY);if(j)st.recs=JSON.parse(j)||[]}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st.recs))}catch(e){}}
+
+/* ---------- abas ---------- */
+document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){
+ document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
+ ["posto","solda","reg"].forEach(function(t){$("t-"+t).hidden=(t!==b.dataset.t)});
+ if(b.dataset.t==="reg")renderRecs();
+ if(b.dataset.t==="solda")drawChart();
+})});
+
+/* ---------- aba Posto ---------- */
+function curOp(){var o=OPS[st.op];return st.oi==null?null:o.ops[st.oi]}
+function buildOpSel(){
+ var s=$("opSel");Object.keys(OPS).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent="OP "+k+" · ficha "+OPS[k].ficha;s.appendChild(o)});
+ s.addEventListener("change",function(){if(st.run)return;st.op=s.value;st.oi=null;renderOps()});
+}
+function renderOps(){
+ var o=OPS[st.op];
+ $("opSel").value=st.op;$("opSel").disabled=!!st.run;
+ $("opInfo").textContent=o.prod+" · "+o.qty+" peças no lote";
+ var box=$("opsList");box.textContent="";
+ o.ops.forEach(function(op,i){
+  var b=document.createElement("button");b.className="op";b.setAttribute("aria-pressed",st.oi===i);b.disabled=!!st.run&&st.oi!==i;
+  var l=document.createElement("span");l.textContent=op.n;var sm=document.createElement("small");sm.textContent="Ficha: "+fmt(op.t)+" por peça · lote "+fmt(op.t*o.qty);l.appendChild(sm);
+  var r=document.createElement("span");
+  if(op.arc){var t=document.createElement("span");t.className="tag arc";t.textContent="arco";r.appendChild(t);r.appendChild(document.createTextNode(" "))}
+  if(op.semOP){var w=document.createElement("span");w.className="tag";w.textContent="não consta na OP";r.appendChild(w)}
+  b.appendChild(l);b.appendChild(r);
+  b.addEventListener("click",function(){if(st.run)return;st.oi=i;renderOps()});
+  box.appendChild(b);
+ });
+ var c=curOp();
+ $("curName").textContent=c?("OP "+st.op+" · "+c.n+" · ficha "+fmt(c.t)+" por peça"):"Escolha uma operação.";
+ $("rate").value=c&&c.rate!=null?c.rate:"";
+ if(!st.run)$("qty").value=o.qty;
+ $("bStart").disabled=!c||!!st.run;
+}
+$("rate").addEventListener("input",function(){var c=curOp();if(c){var v=parseFloat($("rate").value);c.rate=isNaN(v)?null:v}});
+function netMs(){var r=st.run;if(!r)return 0;var now=Date.now();var p=r.pausedMs+(r.pausedAt?now-r.pausedAt:0);return now-r.start-p}
+function clockText(){var s=Math.round(netMs()/1000);return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)}
+setInterval(function(){$("clock").textContent=st.run?clockText():"00:00:00"},250);
+
+$("bStart").addEventListener("click",function(){
+ if(!curOp())return;
+ st.run={start:Date.now(),pausedMs:0,pausedAt:null,why:[]};
+ $("runState").textContent="Em andamento";
+ $("bStart").disabled=true;$("bPause").disabled=false;$("bStop").disabled=false;$("qty").disabled=false;
+ renderOps();
+});
+$("bPause").addEventListener("click",function(){
+ var r=st.run;if(!r)return;
+ if(r.pausedAt){r.pausedMs+=Date.now()-r.pausedAt;r.pausedAt=null;$("bPause").textContent="Parada";$("pauseBox").hidden=true;$("runState").textContent="Em andamento"}
+ else{r.pausedAt=Date.now();r.why.push($("pauseWhy").value);$("bPause").textContent="Retomar";$("pauseBox").hidden=false;$("runState").textContent="Parada"}
+});
+$("pauseWhy").addEventListener("change",function(){var r=st.run;if(r&&r.pausedAt&&r.why.length)r.why[r.why.length-1]=$("pauseWhy").value});
+$("bStop").addEventListener("click",function(){
+ var r=st.run;if(!r)return;
+ if(r.pausedAt){r.pausedMs+=Date.now()-r.pausedAt;r.pausedAt=null}
+ var end=Date.now(),op=curOp(),qty=Math.max(1,parseInt($("qty").value,10)||1);
+ var liq=(end-r.start-r.pausedMs)/1000;
+ addRec({op:st.op,ficha:OPS[st.op].ficha,oper:op.n,origem:"toque",ini:r.start,fim:end,par:r.pausedMs/1000,liq:liq,qtd:qty,sp:liq/qty,fs:op.t,rate:op.rate==null?null:op.rate,obs:r.why.join(", ")});
+ st.run=null;$("runState").textContent="Parado";$("bPause").textContent="Parada";$("pauseBox").hidden=true;
+ $("bPause").disabled=true;$("bStop").disabled=true;renderOps();
+});
+
+/* ---------- registros ---------- */
+function addRec(x){
+ x.devPct=(x.sp-x.fs)/x.fs*100;
+ x.devRs=x.rate==null?null:(x.sp-x.fs)/60*x.rate*x.qtd;
+ st.recs.unshift(x);if(st.recs.length>1000)st.recs.pop();save();
+ $("cnt").textContent="("+st.recs.length+")";
+ tgRec(x);
+ var c=$("lastCard");c.hidden=false;var d=$("lastRec");d.textContent="";
+ var p=document.createElement("div");
+ p.textContent=x.oper+" · OP "+x.op+" · "+x.qtd+" peça(s): "+fmt(x.sp)+" por peça contra "+fmt(x.fs)+" da ficha ("+pct(x.devPct)+(x.devRs==null?"":", "+brl(x.devRs))+").";
+ d.appendChild(p);
+}
+function hora(ms){var d=new Date(ms);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
+function renderRecs(){
+ var tb=$("tb");tb.textContent="";var R=st.recs;
+ $("regEmpty").hidden=R.length>0;$("tbl").hidden=!R.length;
+ R.slice(0,200).forEach(function(x){
+  var tr=document.createElement("tr");
+  var cells=[hora(x.fim),x.op,x.oper,x.origem,fmt(x.liq),fmt(x.par),x.qtd,fmt(x.sp),fmt(x.fs),pct(x.devPct),brl(x.devRs)];
+  cells.forEach(function(v,i){var td=document.createElement("td");td.textContent=v;
+   if(i===9||i===10){var n=i===9?x.devPct:x.devRs;if(n!=null)td.className=n>0?"pos":"neg"}tr.appendChild(td)});
+  tb.appendChild(tr);
+ });
+ $("sCount").textContent=R.length;$("cnt").textContent=R.length?"("+R.length+")":"";
+ var dv=R.length?R.reduce(function(a,x){return a+x.devPct},0)/R.length:null;
+ $("sDev").textContent=dv==null?"–":pct(dv);
+ var rs=R.filter(function(x){return x.devRs!=null});
+ $("sRs").textContent=rs.length?brl(rs.reduce(function(a,x){return a+x.devRs},0)):"–";
+ $("sStop").textContent=fmt(R.reduce(function(a,x){return a+x.par},0));
+}
+function csv(){
+ var h=["data_hora","op","ficha","operacao","origem","inicio","fim","parada_s","liquido_s","qtd","s_por_peca","ficha_s_por_peca","desvio_pct","r_por_min","desvio_rs","obs"];
+ var n=function(v){return v==null?"":String(Math.round(v*100)/100).replace(".",",")};
+ var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
+ var L=[h.join(";")];
+ st.recs.slice().reverse().forEach(function(x){
+  L.push([q(new Date(x.fim).toLocaleString("pt-BR")),q(x.op),q(x.ficha),q(x.oper),q(x.origem),q(new Date(x.ini).toLocaleTimeString("pt-BR")),q(new Date(x.fim).toLocaleTimeString("pt-BR")),n(x.par),n(x.liq),x.qtd,n(x.sp),n(x.fs),n(x.devPct),n(x.rate),n(x.devRs),q(x.obs)].join(";"));
+ });
+ return "﻿"+L.join("\r\n");
+}
+function msg(t){$("regMsg").textContent=t}
+var dl=null;
+function localSave(o){return new Promise(function(ok,no){try{var u=URL.createObjectURL(new Blob([o.data],{type:"text/csv;charset=utf-8"})),l=document.createElement("a");l.href=u;l.download=o.filename;document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);ok()}catch(e){no(e)}})}
+if(window.claude&&claude.use){claude.use("downloads").then(function(d){dl=d||{save:localSave}}).catch(function(){dl={save:localSave}})}else{dl={save:localSave}}
+$("bCsv").addEventListener("click",function(){
+ if(!st.recs.length){msg("Sem registros para baixar.");return}
+ if(!dl){msg("Download indisponível aqui. Use Copiar tabela.");return}
+ dl.save({filename:"apontamento_permetal.csv",data:csv()}).then(function(){msg("CSV salvo.")}).catch(function(e){msg(e&&e.code==="declined"?"Download cancelado.":"Não foi possível salvar o arquivo.")});
+});
+$("bCopy").addEventListener("click",function(){
+ if(!st.recs.length){msg("Sem registros para copiar.");return}
+ try{navigator.clipboard.writeText(csv().replace(/^﻿/,"")).then(function(){msg("Tabela copiada. Cole no Excel.")},function(){msg("A cópia foi recusada pelo navegador.")})}catch(e){msg("A cópia foi recusada pelo navegador.")}
+});
+var clr=false;
+$("bClear").addEventListener("click",function(){
+ if(!clr){clr=true;$("bClear").textContent="Toque de novo para apagar";setTimeout(function(){clr=false;$("bClear").textContent="Limpar registros"},4000);return}
+ clr=false;st.recs=[];save();$("bClear").textContent="Limpar registros";$("lastCard").hidden=true;renderRecs();msg("Registros apagados.");
+});
+
+/* ---------- câmera do posto: arco, presença e movimento ---------- */
+var POSTOS=[{id:"solda1",name:"Solda 1",mode:"arco"},{id:"corte",name:"Corte / serra",mode:"presenca"},{id:"furacao",name:"Furação",mode:"presenca"},{id:"cronear",name:"Cronear",mode:"presenca"},{id:"embal",name:"Embalagem",mode:"presenca"}];
+var PKEY="perm_post_v1",PS={};
+var D={on:false,src:"sim",mode:"arco",video:null,stream:null,vt:0,t0:0,speed:30,samples:[],
+ arc:false,hi:0,lo:0,burstStart:0,first:null,lastEnd:null,arcMs:0,bursts:0,pieces:0,timer:null,sim:null,lum:20,
+ pres:false,ph:0,pl:0,pStart:0,activeMs:0,prev:null,ref:null,absMs:0,absAlert:false,posto:"solda1",pv:0,mv:0};
+var GW=160,GH=90,ROI={x:.2,y:.2,w:.6,h:.6};var cv=document.createElement("canvas");cv.width=GW;cv.height=GH;var cx=cv.getContext("2d",{willReadFrequently:true});
+function rnd(a,b){return a+Math.random()*(b-a)}
+function postoName(){return POSTOS.filter(function(x){return x.id===D.posto})[0].name}
+function loadPS(){try{var j=localStorage.getItem(PKEY);if(j)PS=JSON.parse(j)||{}}catch(e){}}
+function savePS(){PS[D.posto]={mode:$("modeSel").value,thr:$("thr").value,roi:ROI,idle:$("idle").value,pthr:$("pthr").value,mthr:$("mthr").value,auto:$("auto").checked};try{localStorage.setItem(PKEY,JSON.stringify(PS))}catch(e){}}
+function applyPS(){
+ var p0=POSTOS.filter(function(x){return x.id===D.posto})[0],c=PS[D.posto]||{};
+ $("modeSel").value=c.mode||p0.mode;$("thr").value=c.thr||120;ROI=c.roi&&c.roi.w?{x:c.roi.x,y:c.roi.y,w:c.roi.w,h:c.roi.h}:{x:.2,y:.2,w:.6,h:.6};placeRoi();
+ $("pthr").value=c.pthr||12;$("mthr").value=c.mthr||5;$("auto").checked=c.auto!==false;
+ $("idle").value=c.idle||(($("modeSel").value==="arco")?90:5);
+ syncLabels();
+}
+function syncLabels(){
+ $("thrV").textContent=$("thr").value;$("pthrV").textContent=$("pthr").value;$("mthrV").textContent=$("mthr").value;
+ var m=$("modeSel").value;D.mode=m;
+ $("armBox").hidden=m!=="arco";$("presBox").hidden=m!=="presenca";
+ $("idleLbl").textContent=m==="arco"?"Fim da peça após sem arco por (s)":"Peça fora da bancada confirmada após (s)";
+ $("chartNote").textContent=m==="arco"?"Últimos 120 s. Linha tracejada: limite. Faixas coloridas: arco aberto.":"Últimos 120 s. Linha escura: diferença da bancada vazia. Linha colorida: movimento. Faixas: peça na bancada.";
+ $("adjNote").textContent=m==="arco"?"Câmera fixa, só enquadrando a peça. Com exposição automática ligada, o brilho médio pode variar; no tablet o ideal é travar a exposição.":"Enquadre só a bancada. Com a bancada vazia, toque em Capturar bancada vazia: é a imagem de referência. Movimento é a variação entre imagens seguidas: entrada de peça, subida e descida da mesa, deslocamentos.";
+ var L=m==="arco"?["Peças detectadas","Arco na peça atual","Acendimentos","Ciclo da peça atual"]:["Peças detectadas","Tempo com movimento","Movimento ÷ tempo na bancada","Tempo na bancada"];
+ ["kl1","kl2","kl3","kl4"].forEach(function(id,i){$(id).textContent=L[i]});
+}
+function initPostos(){
+ loadPS();var s=$("postoSel");POSTOS.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});
+ s.addEventListener("change",function(){D.posto=s.value;stopMon();resetDet();applyPS();setSrc()});
+ $("modeSel").addEventListener("change",function(){stopMon();resetDet();syncLabels();$("idle").value=$("modeSel").value==="arco"?90:5;savePS();setSrc()});
+ ["thr","pthr","mthr"].forEach(function(id){$(id).addEventListener("input",function(){syncLabels();savePS();drawChart()})});
+ $("idle").addEventListener("change",savePS);$("auto").addEventListener("change",savePS);
+ try{var lp=localStorage.getItem("perm_lastposto");if(lp&&POSTOS.some(function(x){return x.id===lp})){s.value=lp;D.posto=lp}}catch(e){}
+ s.addEventListener("change",function(){try{localStorage.setItem("perm_lastposto",s.value)}catch(e){}});
+ $("bRoiReset").addEventListener("click",function(){ROI={x:.2,y:.2,w:.6,h:.6};placeRoi();D.prev=null;savePS()});
+ applyPS();
+}
+
+/* simuladores */
+function newArcPiece(startT){
+ var t=startT+10000,iv=[],n=Math.round(rnd(24,32));
+ for(var i=0;i<n;i++){t+=rnd(10,70)*1000;var d=rnd(3,9)*1000;iv.push([t,t+d]);t+=d}
+ return {iv:iv,end:t+200000};
+}
+function simLum(t){
+ if(!D.sim||t>D.sim.end)D.sim=newArcPiece(t);
+ var on=D.sim.iv.some(function(a){return t>=a[0]&&t<a[1]});
+ return on?rnd(200,240):rnd(20,38);
+}
+function newPresPiece(t){
+ var c=curOp(),f=c?c.t:60,a=t+rnd(20,60)*1000,dur=f*rnd(.85,1.2)*1000,seg=[],x=a;
+ while(x<a+dur){var d=rnd(5,20)*1000;seg.push([x,x+d]);x+=d+rnd(3,12)*1000}
+ return {a:a,b:a+dur,seg:seg,end:a+dur+rnd(20,60)*1000};
+}
+function simPres(t){
+ if(!D.sim||t>D.sim.end)D.sim=newPresPiece(t);
+ var here=t>=D.sim.a&&t<D.sim.b,act=here&&D.sim.seg.some(function(g){return t>=g[0]&&t<g[1]});
+ return {p:here?rnd(35,50):rnd(1,4),m:act?rnd(12,25):rnd(.4,2)};
+}
+/* leitura da imagem */
+function roiPx(){var x0=Math.max(0,Math.floor(ROI.x*GW)),y0=Math.max(0,Math.floor(ROI.y*GH)),x1=Math.min(GW,Math.ceil((ROI.x+ROI.w)*GW)),y1=Math.min(GH,Math.ceil((ROI.y+ROI.h)*GH));return[x0,y0,Math.max(x0+1,x1),Math.max(y0+1,y1)]}
+function grab(){
+ var v=D.video;if(!v||v.readyState<2||!v.videoWidth)return null;
+ cx.drawImage(v,0,0,GW,GH);
+ var d=cx.getImageData(0,0,GW,GH).data,g=new Float32Array(GW*GH),r=roiPx(),s=0,n=0;
+ for(var i=0,j=0;i<d.length;i+=4,j++)g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+ for(var y=r[1];y<r[3];y++)for(var x=r[0];x<r[2];x++){s+=g[y*GW+x];n++}
+ return {g:g,l:s/n};
+}
+function mad(a,b){if(!a||!b||a.length!==b.length)return null;var r=roiPx(),s=0,n=0;for(var y=r[1];y<r[3];y++)for(var x=r[0];x<r[2];x++){s+=Math.abs(a[y*GW+x]-b[y*GW+x]);n++}return s/n}
+/* retângulo de seleção sobre a imagem */
+function placeRoi(){
+ var b=$("roiBox");if(!b)return;
+ b.style.left=(ROI.x*100)+"%";b.style.top=(ROI.y*100)+"%";b.style.width=(ROI.w*100)+"%";b.style.height=(ROI.h*100)+"%";
+}
+function buildRoi(){
+ var v=$("view"),b=document.createElement("div");b.className="roi";b.id="roiBox";
+ var l=document.createElement("div");l.className="rl";l.textContent="Área analisada";b.appendChild(l);
+ ["nw","ne","sw","se"].forEach(function(c){var h=document.createElement("div");h.className="hd "+c;h.dataset.c=c;b.appendChild(h)});
+ v.appendChild(b);b.hidden=D.src==="sim";placeRoi();
+ var st0=null,MIN=.08;
+ b.addEventListener("pointerdown",function(e){e.preventDefault();var r=v.getBoundingClientRect();st0={cx:e.clientX,cy:e.clientY,w:r.width,h:r.height,roi:{x:ROI.x,y:ROI.y,w:ROI.w,h:ROI.h},c:e.target.dataset.c||"mv"};try{b.setPointerCapture(e.pointerId)}catch(x){}});
+ b.addEventListener("pointermove",function(e){
+  if(!st0)return;var dx=(e.clientX-st0.cx)/st0.w,dy=(e.clientY-st0.cy)/st0.h,o=st0.roi,c=st0.c;
+  var cl=function(v,a,z){return Math.max(a,Math.min(z,v))};
+  if(c==="mv"){ROI={x:cl(o.x+dx,0,1-o.w),y:cl(o.y+dy,0,1-o.h),w:o.w,h:o.h}}
+  else{var L=o.x,R=o.x+o.w,T=o.y,B=o.y+o.h;
+   if(c[1]==="w")L=cl(L+dx,0,R-MIN);else R=cl(R+dx,L+MIN,1);
+   if(c[0]==="n")T=cl(T+dy,0,B-MIN);else B=cl(B+dy,T+MIN,1);
+   ROI={x:L,y:T,w:R-L,h:B-T}}
+  placeRoi();
+ });
+ var end=function(){if(st0){st0=null;D.prev=null;savePS()}};
+ b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);
+}
+function alertAdd(t){
+ if(TG.a)tgSend("⚠️ "+postoName()+": "+t,"a:"+D.posto+t);
+ try{if(navigator.vibrate)navigator.vibrate(200)}catch(e){}
+ var L=$("alertLog");if(L.classList.contains("empty")){L.classList.remove("empty");L.textContent=""}
+ var d=new Date(),r=document.createElement("div");r.style.cssText="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--warn)";
+ r.textContent=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+" · "+postoName()+": "+t;
+ L.insertBefore(r,L.firstChild);while(L.children.length>8)L.removeChild(L.lastChild);
+}
+/* arco */
+function process(l,t){
+ var thr=parseInt($("thr").value,10);
+ D.lum=l;D.samples.push({t:t,l:l,on:D.arc});if(D.samples.length>1300)D.samples.shift();
+ if(!D.arc){
+  if(l>thr){D.hi++;if(D.hi>=2){D.arc=true;D.hi=0;D.burstStart=t-100;if(D.first==null)D.first=D.burstStart}}else D.hi=0;
+ }else{
+  if(l<thr-15){D.lo++;if(D.lo>=3){D.arc=false;D.lo=0;D.lastEnd=t-300;D.arcMs+=D.lastEnd-D.burstStart;D.bursts++}}else D.lo=0;
+ }
+ if(!D.arc&&D.first!=null&&D.lastEnd!=null&&t-D.lastEnd>=(parseInt($("idle").value,10)||90)*1000)closePiece();
+}
+function weldOp(){var o=OPS[st.op];var i=o.ops.findIndex(function(x){return x.arc});return {op:o.ops[i],name:o.ops[i].n}}
+function origem(k){var o={sim:"simulado",file:"vídeo",cam:"câmera"}[D.src];return k+" ("+o+")"}
+function logPiece(txt){
+ var row=document.createElement("div");row.style.cssText="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px";row.textContent=txt;
+ var L=$("pieceLog");if(L.classList.contains("empty")){L.classList.remove("empty");L.textContent=""}
+ L.insertBefore(row,L.firstChild);while(L.children.length>8)L.removeChild(L.lastChild);
+}
+function closePiece(){
+ var cyc=(D.lastEnd-D.first)/1000,w=weldOp();D.pieces++;
+ addRec({op:st.op,ficha:OPS[st.op].ficha,oper:w.name,origem:origem("arco"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:w.op.t,rate:w.op.rate==null?null:w.op.rate,obs:postoName()+"; arco "+fmt(D.arcMs/1000)+", "+D.bursts+" acendimentos"});
+ logPiece("Peça "+D.pieces+": ciclo "+fmt(cyc)+" (ficha "+fmt(w.op.t)+", "+pct(st.recs[0].devPct)+"), arco "+fmt(D.arcMs/1000)+", "+D.bursts+" acendimentos.");
+ D.first=null;D.lastEnd=null;D.arcMs=0;D.bursts=0;
+}
+/* presença e movimento */
+function processPres(p,m,t){
+ var pt=parseInt($("pthr").value,10),mt=parseInt($("mthr").value,10),need=(parseInt($("idle").value,10)||5)*1000;
+ D.pv=p;D.mv=m;D.samples.push({t:t,l:p,m:m,on:D.pres});if(D.samples.length>1300)D.samples.shift();
+ if(!D.pres){
+  D.absMs+=100;
+  if(p>pt){D.ph++;if(D.ph>=20){D.pres=true;D.ph=0;D.pStart=t-2000;D.activeMs=0;D.absMs=0;D.absAlert=false;
+   var c=curOp();
+   if($("auto").checked&&!c)alertAdd("peça na bancada sem operação selecionada (aba Posto)");
+   else if(!$("auto").checked&&!st.run)alertAdd("peça na bancada sem OP apontada");}}
+  else D.ph=0;
+  if(st.run&&!D.absAlert&&D.absMs>=60000){D.absAlert=true;alertAdd("OP apontada com bancada vazia há mais de 60 s")}
+ }else{
+  if(m>mt)D.activeMs+=100;
+  if(p<pt){D.pl+=100;if(D.pl>=need){D.pres=false;D.pl=0;D.absMs=0;closePres(t-need)}}else D.pl=0;
+ }
+}
+function closePres(tEnd){
+ var cyc=(tEnd-D.pStart)/1000,act=D.activeMs/1000,c=curOp();
+ D.pieces++;
+ var pc=cyc>0?Math.round(act/cyc*100):0;
+ if($("auto").checked&&c){
+  addRec({op:st.op,ficha:OPS[st.op].ficha,oper:c.n,origem:origem("presença"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:c.t,rate:c.rate==null?null:c.rate,obs:postoName()+"; movimento "+fmt(act)+" ("+pc+"% do tempo na bancada)"});
+  logPiece("Peça "+D.pieces+": "+c.n+", "+fmt(cyc)+" na bancada (ficha "+fmt(c.t)+", "+pct(st.recs[0].devPct)+"), movimento "+fmt(act)+" ("+pc+"%).");
+ }else logPiece("Peça "+D.pieces+": "+fmt(cyc)+" na bancada, movimento "+fmt(act)+" ("+pc+"%). Sem registro automático.");
+}
+function tick(){
+ if(!D.on)return;
+ var arc=D.mode==="arco";
+ if(D.src==="sim"){
+  for(var i=0;i<D.speed;i++){D.vt+=100;if(arc)process(simLum(D.vt),D.vt);else{var q=simPres(D.vt);processPres(q.p,q.m,D.vt)}}
+ }else{
+  D.vt=performance.now()-D.t0;var f=grab();
+  if(f){
+   if(arc)process(f.l,D.vt);
+   else{var m=mad(f.g,D.prev),p=mad(f.g,D.ref);D.prev=f.g;
+    if(p==null){srcMsg("Capture a bancada vazia para medir a presença da peça.")}
+    else if(m!=null)processPres(p,m,D.vt)}
+  }
+ }
+ render();
+}
+function render(){
+ var arc=D.mode==="arco",b=$("arcBadge");
+ $("kPieces").textContent=D.pieces;
+ if(arc){
+  b.textContent=D.arc?"ARCO ABERTO":"sem arco";b.className="badge"+(D.arc?" on":"");
+  var a=D.arcMs+(D.arc?D.vt-D.burstStart:0);$("kArc").textContent=fmt(a/1000);$("kBursts").textContent=D.bursts+(D.arc?1:0);
+  var e=D.first==null?0:((D.arc?D.vt:D.lastEnd)-D.first);$("kCycle").textContent=fmt(e/1000);
+  if(D.src==="sim"){var l=Math.round(D.lum);$("view").style.background="rgb("+l+","+l+","+Math.round(l*.85)+")"}
+ }else{
+  b.textContent=D.pres?"PEÇA NA BANCADA":"bancada vazia";b.className="badge"+(D.pres?" on":"");
+  var tb=D.pres?(D.vt-D.pStart):0;
+  $("kArc").textContent=fmt(D.activeMs/1000);$("kBursts").textContent=tb>0?Math.round(D.activeMs/tb*100)+"%":"–";$("kCycle").textContent=fmt(tb/1000);
+  if(D.src==="sim"){var g=Math.round(30+D.pv*4);$("view").style.background="rgb("+g+","+g+","+Math.round(g*.9)+")"}
+ }
+ drawChart();
+}
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function drawChart(){
+ var c=$("chart");if(!c.clientWidth)return;
+ var arc=D.mode==="arco",mx=arc?255:60;
+ var dpr=window.devicePixelRatio||1,W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);
+ if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ var g=c.getContext("2d");g.clearRect(0,0,W,H);
+ var win=120000,t1=D.vt,t0=t1-win,X=function(t){return(t-t0)/win*W},Y=function(l){return H-4-(Math.min(l,mx)/mx)*(H-8)};
+ g.fillStyle=css("--acc");g.globalAlpha=.18;
+ D.samples.forEach(function(s){if(s.on&&s.t>=t0)g.fillRect(X(s.t),0,Math.max(1,W/1200+1),H)});
+ g.globalAlpha=1;
+ g.strokeStyle=css("--mute");g.setLineDash([6*dpr,5*dpr]);g.lineWidth=dpr;
+ var th=arc?parseInt($("thr").value,10):parseInt($("pthr").value,10),ty=Y(th);g.beginPath();g.moveTo(0,ty);g.lineTo(W,ty);g.stroke();g.setLineDash([]);
+ g.strokeStyle=css("--ink");g.lineWidth=1.5*dpr;g.beginPath();var f=true;
+ D.samples.forEach(function(s){if(s.t<t0)return;var x=X(s.t),y=Y(s.l);if(f){g.moveTo(x,y);f=false}else g.lineTo(x,y)});
+ g.stroke();
+ if(!arc){g.strokeStyle=css("--acc");g.lineWidth=1.2*dpr;g.beginPath();f=true;
+  D.samples.forEach(function(s){if(s.t<t0||s.m==null)return;var x=X(s.t),y=Y(s.m*1.5);if(f){g.moveTo(x,y);f=false}else g.lineTo(x,y)});g.stroke()}
+}
+function stopSource(){
+ if(D.stream){D.stream.getTracks().forEach(function(t){t.stop()});D.stream=null}
+ if(D.video){try{D.video.pause()}catch(e){}D.video.remove();D.video=null}
+}
+function resetDet(){D.arc=false;D.hi=D.lo=0;D.first=D.lastEnd=null;D.arcMs=0;D.bursts=0;D.samples=[];D.sim=null;D.vt=0;D.pres=false;D.ph=D.pl=0;D.activeMs=0;D.prev=null;D.ref=null;D.absMs=0;D.absAlert=false;D.pieces=0;D.pv=0;D.mv=0}
+function srcMsg(t){$("srcMsg").textContent=t}
+function setSrc(){
+ var s=$("srcSel").value;D.src=s;stopMon();stopSource();resetDet();
+ $("fileBox").hidden=s!=="file";$("speedBox").hidden=s!=="sim";
+ var v=$("view");v.textContent="";v.style.background="#000";
+ var lb=document.createElement("div");lb.className="lbl";lb.id="viewLbl";lb.textContent=s==="sim"?"SIMULADO":s==="file"?"VÍDEO":"CÂMERA";v.appendChild(lb);v.style.setProperty("--ar","1.7778");buildRoi();
+ srcMsg(s==="sim"?"O simulador gera sinais sintéticos para demonstrar a lógica. Não é medição.":s==="file"?"Escolha um vídeo gravado. A análise roda no próprio aparelho; o vídeo não sai dele.":"");
+ $("bRef").disabled=s==="sim";
+ if(s==="cam")openCam();
+}
+function mkVideo(){
+ var vd=document.createElement("video");vd.muted=true;vd.playsInline=true;vd.loop=true;
+ vd.addEventListener("loadedmetadata",function(){if(vd.videoWidth)$("view").style.setProperty("--ar",(vd.videoWidth/vd.videoHeight).toFixed(4))});
+ $("view").insertBefore(vd,$("view").firstChild);D.video=vd;return vd;
+}
+function openCam(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){srcMsg("Câmera indisponível neste navegador. Na versão instalada no tablet ela liga; aqui use o simulador ou um vídeo gravado.");return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(s){
+  D.stream=s;var vd=mkVideo();vd.srcObject=s;vd.play();srcMsg("Câmera ligada. Só o brilho e a variação das imagens são analisados; nenhuma imagem é gravada.");
+ }).catch(function(){srcMsg("A câmera não liga nesta janela de prévia. Na versão instalada no tablet ela é liberada uma vez, no primeiro uso. Aqui use o simulador ou um vídeo gravado.")});
+}
+$("srcSel").addEventListener("change",setSrc);
+$("speed").addEventListener("change",function(){D.speed=parseInt($("speed").value,10)});
+$("fileIn").addEventListener("change",function(){
+ var f=$("fileIn").files[0];if(!f)return;stopSource();var vd=mkVideo();
+ var lb=document.createElement("div");lb.className="lbl";lb.textContent="VÍDEO";$("view").appendChild(lb);
+ vd.src=URL.createObjectURL(f);vd.play().then(function(){srcMsg("Vídeo carregado: "+f.name)},function(){srcMsg("O navegador não conseguiu tocar esse vídeo.")});
+});
+$("bRef").addEventListener("click",function(){
+ var f=grab();if(!f){srcMsg("Sem imagem para capturar. Ligue a câmera ou carregue um vídeo.");return}
+ D.ref=f.g;srcMsg("Bancada vazia capturada. Agora a presença é medida contra essa imagem.");
+});
+var WL=null;
+function wake(on){try{if(on){if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){WL=l}).catch(function(){})}else if(WL){WL.release();WL=null}}catch(e){}}
+function startMon(){
+ if(D.src!=="sim"&&!D.video){srcMsg("Carregue um vídeo ou ligue a câmera antes de iniciar.");return}
+ if(D.mode==="presenca"&&D.src==="sim"&&!curOp()&&$("auto").checked){srcMsg("Escolha a operação na aba Posto para o simulador usar o tempo da ficha. Sem isso, a peça só gera alerta.")}
+ D.on=true;D.speed=D.src==="sim"?parseInt($("speed").value,10):1;D.t0=performance.now()-D.vt;
+ $("bMon").textContent="Parar monitoramento";$("bMon").className="btn bad";
+ var arc=D.mode==="arco";
+ $("weldNote").textContent=arc?"Registros vão para OP "+st.op+", operação "+weldOp().name+". Para trocar, escolha a OP na aba Posto.":"Registros vão para a OP e a operação escolhidas na aba Posto.";
+ D.timer=setInterval(tick,100);wake(true);
+}
+function stopMon(){
+ D.on=false;if(D.timer){clearInterval(D.timer);D.timer=null}wake(false);
+ $("bMon").textContent="Iniciar monitoramento";$("bMon").className="btn pri";
+}
+$("bMon").addEventListener("click",function(){D.on?stopMon():startMon()});
+window.addEventListener("resize",drawChart);
+
+/* ---------- avisos no Telegram ---------- */
+var TG={tok:"",chat:"",a:true,d:true,lim:20,p:false},TGK="perm_tg_v1",tgLast={};
+function loadTG(){try{var j=localStorage.getItem(TGK);if(j)Object.assign(TG,JSON.parse(j))}catch(e){}
+ $("tgTok").value=TG.tok;$("tgChat").value=TG.chat;$("tgA").checked=!!TG.a;$("tgD").checked=!!TG.d;$("tgLim").value=TG.lim;$("tgP").checked=!!TG.p}
+function readTG(){TG.tok=$("tgTok").value.trim();TG.chat=$("tgChat").value.trim();TG.a=$("tgA").checked;TG.d=$("tgD").checked;TG.lim=parseFloat($("tgLim").value)||20;TG.p=$("tgP").checked}
+function tgMsg(t){$("tgMsg").textContent=t}
+function tgSend(text,key){
+ if(!TG.tok||!TG.chat)return Promise.resolve(false);
+ var now=Date.now();if(key){if(tgLast[key]&&now-tgLast[key]<120000)return Promise.resolve(false);tgLast[key]=now}
+ return fetch("https://api.telegram.org/bot"+TG.tok+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:TG.chat,text:text})})
+  .then(function(r){return r.json()}).then(function(j){tgMsg(j.ok?"Último aviso enviado às "+new Date().toLocaleTimeString("pt-BR")+".":"O Telegram recusou: "+(j.description||"erro"));return !!j.ok})
+  .catch(function(){tgMsg("Não foi possível enviar: sem internet, ou esta janela bloqueia conexões externas. Use a versão baixada.");return false});
+}
+function tgRec(x){
+ if(TG.d&&Math.abs(x.devPct)>TG.lim)tgSend("Desvio de tempo "+pct(x.devPct)+" em "+x.oper+" (OP "+x.op+"): "+fmt(x.sp)+" por peça contra "+fmt(x.fs)+" da ficha"+(x.devRs!=null?" ("+brl(x.devRs)+" no lote)":"")+".","d:"+x.op+x.oper);
+ if(TG.p)tgSend("Peça concluída: "+x.oper+" (OP "+x.op+"), "+fmt(x.sp)+" por peça, desvio "+pct(x.devPct)+".");
+}
+$("tgSave").addEventListener("click",function(){readTG();try{localStorage.setItem(TGK,JSON.stringify(TG));tgMsg("Salvo neste celular.")}catch(e){tgMsg("Não foi possível salvar neste navegador.")}});
+$("tgTest").addEventListener("click",function(){readTG();if(!TG.tok||!TG.chat){tgMsg("Preencha o token e o ID do chat.");return}tgSend("Teste do apontamento Permetal: o aviso chegou.")});
+$("tgFind").addEventListener("click",function(){
+ readTG();if(!TG.tok){tgMsg("Preencha o token primeiro.");return}
+ fetch("https://api.telegram.org/bot"+TG.tok+"/getUpdates").then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){tgMsg("O Telegram recusou: "+(j.description||"token inválido"));return}
+  var id=null;(j.result||[]).forEach(function(u){var m=u.message||u.channel_post||u.my_chat_member||u.edited_message;if(m&&m.chat&&m.chat.id!=null)id=m.chat.id});
+  if(id==null)tgMsg("Nenhum chat encontrado. Escreva uma mensagem ao bot (ou adicione-o a um grupo e escreva nele) e toque de novo.");
+  else{$("tgChat").value=String(id);tgMsg("Chat encontrado. Toque em Salvar.")}
+ }).catch(function(){tgMsg("Não foi possível consultar o Telegram: sem internet, ou esta janela bloqueia conexões externas. Use a versão baixada.")});
+});
+load();loadTG();buildOpSel();renderOps();initPostos();setSrc();renderRecs();
+</script>
+</body>
+</html>
