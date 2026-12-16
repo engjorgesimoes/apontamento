@@ -29,7 +29,7 @@ section[hidden]{display:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
-select,input[type=text],input[type=number]{width:100%;min-height:48px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+select,input[type=text],input[type=number],input[type=password]{width:100%;min-height:48px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 input[type=range]{width:100%;min-height:36px;accent-color:var(--acc)}
 .btn{min-height:56px;padding:0 20px;font-family:inherit;font-weight:600;font-size:17px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
@@ -223,13 +223,13 @@ th{color:var(--mute);font-weight:600;font-size:13px}
     <input id="tgTok" type="password" autocomplete="off" placeholder="123456789:AAE...">
     <label for="tgChat" style="margin-top:10px">ID do chat ou grupo</label>
     <div class="row" style="align-items:center"><input id="tgChat" type="text" inputmode="numeric" placeholder="ex.: -1001234567890"><button class="btn sm" id="tgFind" style="flex:0 0 auto">Descobrir</button></div>
+    <div class="state" id="tgMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
     <div style="margin-top:12px;display:grid;gap:8px;font-size:15px">
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgA" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Alertas: peça sem OP apontada e bancada vazia com OP aberta</label>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgD" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Desvio de tempo acima de <input id="tgLim" type="number" min="1" value="20" style="width:80px;min-height:40px"> %</label>
       <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgP" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)"> Aviso a cada peça concluída (gera muitas mensagens)</label>
     </div>
     <div class="row" style="margin-top:12px"><button class="btn pri sm" id="tgSave">Salvar</button><button class="btn sm" id="tgTest">Enviar teste</button></div>
-    <div class="state" id="tgMsg" style="margin-top:8px"></div>
     <p class="note">Funciona só na versão baixada, com internet. Token e ID ficam guardados apenas neste celular. Para criar o bot: no Telegram, abra @BotFather, envie /newbot e copie o token. Depois escreva uma mensagem ao bot, ou adicione-o a um grupo e escreva nele, e toque em Descobrir. Mensagens repetidas do mesmo aviso são limitadas a uma a cada 2 minutos.</p>
   </div>
 </section>
