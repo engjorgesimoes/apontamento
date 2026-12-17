@@ -100,7 +100,6 @@ th{color:var(--mute);font-weight:600;font-size:13px}
     <button role="tab" data-t="posto" aria-selected="true">Posto</button>
     <button role="tab" data-t="pn" aria-selected="false">Painel</button>
     <button role="tab" data-t="solda" aria-selected="false">Câmera</button>
-    <button role="tab" data-t="reg" aria-selected="false">Registros <span id="cnt"></span></button>
   </nav>
 </header>
 
@@ -115,6 +114,7 @@ th{color:var(--mute);font-weight:600;font-size:13px}
       <div class="state" id="scanMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
       <div id="demoChips" style="margin-top:10px"></div>
       <p class="note" id="catInfo"></p>
+      <button class="btn sm" id="bRefresh">Atualizar OPs</button>
     </div>
   </div>
 
@@ -168,7 +168,7 @@ th{color:var(--mute);font-weight:600;font-size:13px}
 <section id="t-cfg" hidden>
   <div class="card">
     <h2>Configuração do supervisor</h2>
-    <div class="row"><button class="btn sm" id="cfgExit">Sair</button><button class="btn sm" id="cfgPw">Trocar senha</button></div>
+    <div class="row"><button class="btn sm" id="cfgExit">Sair</button><button class="btn sm" id="cfgPw">Trocar senha</button><button class="btn pri sm" id="cfgReg">Registros deste celular <span id="cnt"></span></button></div>
     <p class="note">Esta área só abre com a senha. Ao sair ou trocar de aba, ela fecha de novo.</p>
   </div>
   <div class="card">
@@ -273,6 +273,7 @@ th{color:var(--mute);font-weight:600;font-size:13px}
 
 <section id="t-reg" hidden>
   <div class="card">
+    <div class="row" style="margin-bottom:8px"><button class="btn sm" id="regBack">‹ Voltar à configuração</button></div>
     <h2>Registros</h2>
     <div class="kpis" style="margin-bottom:12px">
       <div class="kpi"><b id="sCount">0</b><span>Registros</span></div>
@@ -299,8 +300,8 @@ th{color:var(--mute);font-weight:600;font-size:13px}
 /* ---------- abas ---------- */
 var SUP=false;
 function goTab(t){
- if(t==="cfg"&&!SUP)return;
- if(t!=="cfg")SUP=false;
+ if((t==="cfg"||t==="reg")&&!SUP)return;
+ if(t!=="cfg"&&t!=="reg")SUP=false;
  document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-selected",x.dataset.t===t)});
  ["posto","pn","solda","reg","cfg"].forEach(function(x){$("t-"+x).hidden=(x!==t)});
  if(t==="reg")renderRecs();if(t==="solda")drawChart();if(t==="pn")renderPanel();window.scrollTo(0,0);
@@ -338,20 +339,34 @@ function setCatalog(j,demo,cache){
 }
 function renderCat(){
  var n=Object.keys(OPS).length,t;
- if(CAT.demo)t="Dados de exemplo: as duas OPs do piloto. Para usar as OPs reais, publique o arquivo ops.json do dia.";
- else{var g=CAT.gen?new Date(CAT.gen):null;t="OPs de hoje: "+n+(g&&!isNaN(g)?" · arquivo gerado em "+pad(g.getDate())+"/"+pad(g.getMonth()+1)+" "+pad(g.getHours())+":"+pad(g.getMinutes()):"")+(CAT.cache?" · cópia guardada neste celular (sem conexão)":"")}
+ if(CAT.demo)t="Dados de exemplo: as duas OPs do piloto. As OPs reais chegam pelo PCP (e aparecem aqui ao tocar em Atualizar OPs).";
+ else{var g=CAT.gen?new Date(CAT.gen):null;t="OPs de hoje: "+n+(g&&!isNaN(g)?" · enviadas em "+pad(g.getDate())+"/"+pad(g.getMonth()+1)+" "+pad(g.getHours())+":"+pad(g.getMinutes()):"")+(CAT.cache?" · cópia guardada neste celular (sem conexão)":"")}
  $("catInfo").textContent=t;
  $("demoBanner").hidden=!CAT.demo;
  var box=$("demoChips");box.textContent="";
  if(CAT.demo)Object.keys(OPS).forEach(function(k){var b=document.createElement("button");b.className="btn sm";b.style.marginRight="8px";b.textContent="Exemplo: OP "+OPS[k].label;b.addEventListener("click",function(){loadOp(k)});box.appendChild(b)});
 }
-function loadCatalog(){
- setCatalog(DEMO,true,false);
- fetch("ops.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+function fromFile(){
+ return fetch("ops.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+  if(!j||!j.ops||!j.ops.length)throw 0;return j});
+}
+function fromSheet(){
+ if(!SY.url||!SY.key)return Promise.reject();
+ return fetch(SY.url+(SY.url.indexOf("?")>=0?"&":"?")+"action=ops&key="+encodeURIComponent(SY.key),{cache:"no-store"})
+  .then(function(r){return r.json()}).then(function(j){if(!j||!j.ok||!j.catalogo||!j.catalogo.ops||!j.catalogo.ops.length)throw 0;return j.catalogo});
+}
+var catBusy=false;
+function loadCatalog(manual){
+ if(catBusy)return;catBusy=true;
+ var hasReal=!CAT.demo&&Object.keys(OPS).length>0;
+ if(!hasReal){var c0=null;try{c0=localStorage.getItem(CKEY)}catch(e){}if(c0){try{setCatalog(JSON.parse(c0),false,true)}catch(e){setCatalog(DEMO,true,false)}}else setCatalog(DEMO,true,false)}
+ if(manual)sMsg("Atualizando as OPs...");
+ fromSheet().catch(function(){return fromFile()}).then(function(j){
   setCatalog(j,false,false);try{localStorage.setItem(CKEY,JSON.stringify(j))}catch(e){}
+  if(manual)sMsg("OPs atualizadas: "+Object.keys(OPS).length+".");
  }).catch(function(){
-  try{var c=localStorage.getItem(CKEY);if(c)setCatalog(JSON.parse(c),false,true)}catch(e){}
- });
+  if(manual)sMsg("Sem conexão: mantive as OPs que já estavam no celular.");
+ }).then(function(){catBusy=false});
 }
 function findOp(raw){
  var c=String(raw||"").trim(),d=c.replace(/\D/g,""),keys=Object.keys(OPS);if(!d)return null;
@@ -987,6 +1002,8 @@ function askSupervisor(msg){
 }
 $("ttl").addEventListener("click",function(){taps++;clearTimeout(tapT);tapT=setTimeout(function(){taps=0},2500);if(taps>=5){taps=0;askSupervisor()}});
 $("cfgExit").addEventListener("click",function(){SUP=false;goTab("posto")});
+$("cfgReg").addEventListener("click",function(){goTab("reg")});
+$("regBack").addEventListener("click",function(){goTab("cfg")});
 $("cfgPw").addEventListener("click",function(){
  var a=field("Nova senha","password",""),b=field("Repita a nova senha","password","");
  modal("Trocar senha",[a.el,b.el],"Trocar",function(){
@@ -1028,7 +1045,7 @@ function flush(){
 setInterval(flush,15000);window.addEventListener("online",flush);
 function syMsg(t){$("syMsg").textContent=t}
 function readSY(){SY.url=$("syUrl").value.trim();SY.key=$("syKey").value.trim();SY.dev=$("syDev").value.trim()||SY.dev}
-$("sySave").addEventListener("click",function(){readSY();try{localStorage.setItem(SYK,JSON.stringify({url:SY.url,key:SY.key,dev:SY.dev}));syMsg("Salvo neste celular.")}catch(e){syMsg("Não foi possível salvar neste navegador.")}SY.err="";syncInfo();flush()});
+$("sySave").addEventListener("click",function(){readSY();try{localStorage.setItem(SYK,JSON.stringify({url:SY.url,key:SY.key,dev:SY.dev}));syMsg("Salvo neste celular.")}catch(e){syMsg("Não foi possível salvar neste navegador.")}SY.err="";syncInfo();flush();loadCatalog()});
 $("syTest").addEventListener("click",function(){
  readSY();if(!SY.url||!SY.key){syMsg("Preencha o endereço e a chave.");return}
  syMsg("Testando...");
@@ -1036,6 +1053,9 @@ $("syTest").addEventListener("click",function(){
   syMsg(j&&j.ok?"Conectado à planilha: "+j.planilha:(j&&j.erro==="chave"?"A chave não confere com a do script.":"O script respondeu, mas algo está errado: "+(j&&j.erro)))
  }).catch(function(){syMsg("Não foi possível falar com o script: confira o endereço, a internet e se a publicação está como 'Qualquer pessoa'.")});
 });
+$("bRefresh").addEventListener("click",function(){loadCatalog(true)});
+setInterval(function(){if(!document.hidden)loadCatalog()},300000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)loadCatalog()});
 load();loadRuns();loadSY();loadTG();loadCatalog();show("pScan");initPostos();setSrc();renderRecs();renderPanel();
 </script>
 </body>
