@@ -6,8 +6,8 @@
 <title>Apontamento de operações – Permetal (prévia)</title>
 <meta name="claude:search" content="Prévia de um app para tablet de chão de fábrica. O operador seleciona a OP, inicia e finaliza operações com um toque, e o tempo é comparado ao tempo da ficha de custo. A câmera de cada posto detecta o clarão da solda ou a peça na bancada e o movimento, e alerta quando há peça sem OP apontada. Tem tabela de registros com desvio em R$ e exportação em CSV, em tema claro e escuro.">
 <style>
-:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6a6a64;--line:#dedcd5;--acc:#c2410c;--acc-ink:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--soft:#fdf0e8}
-@media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#211f1d;--ink:#f1efe9;--mute:#a09d93;--line:#38352f;--acc:#f97316;--acc-ink:#1a1008;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--soft:#2c211a}}
+:root{--g:#15803d;--gs:#e7f5ec;--bl:#1d4ed8;--bls:#e8effd;--rs:#fdecec;--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#6a6a64;--line:#dedcd5;--acc:#c2410c;--acc-ink:#fff;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--soft:#fdf0e8}
+@media (prefers-color-scheme:dark){:root{--g:#4ade80;--gs:#16301f;--bl:#60a5fa;--bls:#182640;--rs:#3a1c1c;--bg:#161614;--card:#211f1d;--ink:#f1efe9;--mute:#a09d93;--line:#38352f;--acc:#f97316;--acc-ink:#1a1008;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--soft:#2c211a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -36,6 +36,26 @@ input[type=range]{width:100%;min-height:36px;accent-color:var(--acc)}
 .btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn[disabled]{opacity:.4;cursor:default}
 .btn.sm{min-height:44px;font-size:15px;padding:0 14px}
+.pc{border:1px solid var(--line);border-left-width:8px;border-radius:12px;padding:12px;margin-bottom:10px}
+.pc.g{border-left-color:var(--g);background:var(--gs)}.pc.b{border-left-color:var(--bl);background:var(--bls)}.pc.r{border-left-color:var(--bad);background:var(--rs)}
+.pc .pt{font-size:14px;color:var(--mute)}.pc .pn{font-size:20px;font-weight:700}.pc .clk{font:700 40px/1.1 ui-monospace,Menlo,Consolas,monospace;margin:6px 0;font-variant-numeric:tabular-nums}
+.gh{margin-top:12px}.gh strong{font-size:16px}
+.op.run{border:2px solid var(--g);background:var(--gs)}.op.done{border:2px solid var(--bl);background:var(--bls)}
+#modal[hidden]{display:none!important}
+.grp{border:1px solid var(--line);border-left-width:8px;border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.grp.g{border-left-color:var(--g);background:var(--gs)}.grp.b{border-left-color:var(--bl);background:var(--bls)}.grp.r{border-left-color:var(--bad);background:var(--rs)}
+.gt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:15px;margin-bottom:2px}
+.r2{padding:7px 0;border-top:1px solid var(--line)}.gt+.r2,.gc+.r2{border-top:0}
+.l1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.l2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px}
+.opn{font-size:24px;font-weight:800;letter-spacing:.01em;line-height:1.15}
+.clk2{font:700 24px/1.1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bts{display:flex;gap:6px;flex:0 0 auto}
+.btn.mini{min-height:36px;padding:0 11px;font-size:13px;border-radius:9px;flex:0 0 auto}
+.gc{display:flex;gap:6px;margin:4px 0 6px}
+.btn.big{min-height:96px;width:100%;font-size:26px;border-radius:16px}
+#scanner[hidden]{display:none!important}
 .ops{display:grid;gap:8px}
 .op{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
 .op[aria-pressed=true]{border:2px solid var(--acc);background:var(--soft)}
@@ -60,7 +80,7 @@ canvas.chart{width:100%;height:150px;display:block;border:1px solid var(--line);
 .hd{position:absolute;width:30px;height:30px;background:var(--acc);border-radius:6px;opacity:.92;touch-action:none}
 .hd.nw{left:-2px;top:-2px;cursor:nwse-resize}.hd.ne{right:-2px;top:-2px;cursor:nesw-resize}.hd.sw{left:-2px;bottom:-2px;cursor:nesw-resize}.hd.se{right:-2px;bottom:-2px;cursor:nwse-resize}
 .roi .rl{position:absolute;left:36px;top:4px;font-size:12px;color:#fff;background:rgba(0,0,0,.6);padding:1px 8px;border-radius:99px;pointer-events:none}
-@media (max-width:600px){main{padding:12px 12px 40px}header{padding:12px 12px 0}.clock{font-size:48px}.btn{flex:1 1 100%}body{-webkit-tap-highlight-color:transparent}}
+@media (max-width:600px){main{padding:12px 12px 40px}header{padding:12px 12px 0}.clock{font-size:48px}.btn:not(.mini){flex:1 1 100%}body{-webkit-tap-highlight-color:transparent}}
 .view .lbl{position:absolute;left:8px;top:6px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:1px 8px;border-radius:99px}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -72,57 +92,111 @@ th{color:var(--mute);font-weight:600;font-size:13px}
 </style>
 
 <header>
-  <h1>Apontamento de operações</h1>
+  <h1 id="ttl">Apontamento de operações</h1>
   <p class="sub">Tempo real de cada operação, comparado ao tempo da ficha de custo.</p>
-  <p class="demo">Prévia com dados de exemplo. As OPs são as duas do piloto (pedido 3446 item 1 e pedido 3470 item 3), com os tempos das fichas 021090 e 000839. A câmera do tablet só liga na versão instalada; aqui o teste usa simulador ou vídeo gravado.</p>
+  <div class="sub" id="syncInfo" hidden style="margin-top:6px"></div>
+  <p class="demo" id="demoBanner">Dados de exemplo: OPs do piloto. A câmera liga só na versão instalada.</p>
   <nav role="tablist" id="tabs">
     <button role="tab" data-t="posto" aria-selected="true">Posto</button>
-    <button role="tab" data-t="solda" aria-selected="false">Câmera do posto</button>
+    <button role="tab" data-t="pn" aria-selected="false">Painel</button>
+    <button role="tab" data-t="solda" aria-selected="false">Câmera</button>
     <button role="tab" data-t="reg" aria-selected="false">Registros <span id="cnt"></span></button>
   </nav>
 </header>
 
 <main>
 <section id="t-posto">
-  <div class="grid2">
-    <div>
-      <div class="card">
-        <h2>1. OP no posto</h2>
-        <label for="opSel">Código lido do QR da OP</label>
-        <select id="opSel"></select>
-        <p class="note" id="opInfo"></p>
-      </div>
-      <div class="card">
-        <h2>2. Operação</h2>
-        <div class="ops" id="opsList"></div>
-      </div>
+  <div id="pScan">
+    <div class="card">
+      <button class="btn pri big" id="bScan">Ler OP</button>
+      <p class="note" style="text-align:center">Aponte a câmera para o código de barras da OP.</p>
+      <label for="opCode" style="margin-top:14px">Sem leitura? Digite o número da OP</label>
+      <div class="row" style="align-items:center"><input id="opCode" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: 00344601001 ou 3446-01"><button class="btn sm" id="bCode" style="flex:0 0 auto">Buscar</button></div>
+      <div class="state" id="scanMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
+      <div id="demoChips" style="margin-top:10px"></div>
+      <p class="note" id="catInfo"></p>
     </div>
-    <div>
-      <div class="card">
-        <h2>3. Apontar</h2>
-        <div class="state" id="curName">Escolha uma operação.</div>
-        <div class="clock" id="clock">00:00:00</div>
-        <div class="state" id="runState">Parado</div>
-        <div class="row" style="margin-top:12px">
-          <div><label for="qty">Peças feitas</label><input id="qty" type="number" min="1" inputmode="numeric"></div>
-          <div><label for="rate">R$ por minuto (mão de obra)</label><input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="a confirmar"></div>
-        </div>
-        <div class="row" style="margin-top:12px">
-          <button class="btn pri" id="bStart">Iniciar</button>
-          <button class="btn" id="bPause" disabled>Parada</button>
-          <button class="btn bad" id="bStop" disabled>Finalizar</button>
-        </div>
-        <div id="pauseBox" hidden style="margin-top:12px">
-          <label for="pauseWhy">Motivo da parada</label>
-          <select id="pauseWhy"><option>Falta de material</option><option>Setup / troca de ferramenta</option><option>Manutenção</option><option>Outro</option></select>
-        </div>
-        <p class="note">O tempo de parada não entra no tempo líquido. O desvio compara o tempo líquido por peça com o da ficha.</p>
-      </div>
-      <div class="card" id="lastCard" hidden>
-        <h2>Último registro</h2>
-        <div id="lastRec"></div>
-      </div>
+  </div>
+
+  <div id="pOps" hidden>
+    <div class="card">
+      <h2>OP lida</h2>
+      <div id="opHead"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="bChange">Ler outra OP</button></div>
     </div>
+    <div class="card">
+      <h2>Toque na operação que vai executar</h2>
+      <div class="ops" id="opsList"></div>
+      <p class="note">Ao tocar, o tempo começa a contar.</p>
+    </div>
+    <div class="card" id="lastCard" hidden>
+      <h2>Último registro</h2>
+      <div id="lastRec"></div>
+    </div>
+  </div>
+
+</section>
+
+<div id="modal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px">
+  <div class="card" style="width:100%;max-width:420px;margin:0">
+    <h2 id="modalTitle" style="color:var(--ink);font-size:18px;text-transform:none;letter-spacing:0"></h2>
+    <div id="modalBody"></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="modalNo">Cancelar</button><button class="btn pri" id="modalOk">OK</button></div>
+  </div>
+</div>
+<div id="scanner" hidden style="position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column">
+  <video id="scVideo" playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video>
+  <div style="position:absolute;left:8%;right:8%;top:30%;height:22%;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.45);pointer-events:none"></div>
+  <div style="position:absolute;left:0;right:0;top:12px;text-align:center;color:#fff;font-weight:600" id="scHint">Enquadre o código de barras</div>
+  <div style="padding:14px;background:#000"><div id="scMsg" style="color:#fff;text-align:center;font-size:14px;margin-bottom:8px;min-height:20px"></div><button class="btn big" id="scClose" style="background:#222;color:#fff;border-color:#444">Cancelar</button></div>
+</div>
+
+<section id="t-pn" hidden>
+  <div class="card">
+    <label for="pnPosto">Posto</label>
+    <select id="pnPosto"></select>
+    <div class="kpis" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">
+      <div class="kpi" style="border-left:6px solid var(--g)"><b id="nRun">0</b><span>Em execução</span></div>
+      <div class="kpi" style="border-left:6px solid var(--bad)"><b id="nPend">0</b><span>Pendentes</span></div>
+      <div class="kpi" style="border-left:6px solid var(--bl)"><b id="nDone">0</b><span>Concluídas hoje</span></div>
+    </div>
+    <p class="note">Verde: em execução. Vermelho: pendentes do posto. Azul: concluídas hoje. Marque as OPs que vão juntas na máquina e toque em Iniciar juntas.</p>
+  </div>
+  <div id="pnRun"></div><div id="pnPend"></div><div id="pnDone"></div>
+</section>
+
+<section id="t-cfg" hidden>
+  <div class="card">
+    <h2>Configuração do supervisor</h2>
+    <div class="row"><button class="btn sm" id="cfgExit">Sair</button><button class="btn sm" id="cfgPw">Trocar senha</button></div>
+    <p class="note">Esta área só abre com a senha. Ao sair ou trocar de aba, ela fecha de novo.</p>
+  </div>
+  <div class="card">
+    <h2>Avisos no Telegram</h2>
+    <label for="tgTok">Token do bot</label>
+    <input id="tgTok" type="password" autocomplete="off" placeholder="123456789:AAE...">
+    <label for="tgChat" style="margin-top:10px">ID do chat ou grupo</label>
+    <div class="row" style="align-items:center"><input id="tgChat" type="text" inputmode="numeric" placeholder="ex.: -1001234567890"><button class="btn sm" id="tgFind" style="flex:0 0 auto">Descobrir</button></div>
+    <div class="state" id="tgMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
+    <div style="margin-top:12px;display:grid;gap:8px;font-size:15px">
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgA" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Alertas: peça sem OP apontada e bancada vazia com OP aberta</label>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgD" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Desvio de tempo acima de <input id="tgLim" type="number" min="1" value="20" style="width:80px;min-height:40px"> %</label>
+      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgP" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)"> Aviso a cada peça concluída (gera muitas mensagens)</label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn pri sm" id="tgSave">Salvar</button><button class="btn sm" id="tgTest">Enviar teste</button></div>
+    <p class="note">Funciona só na versão baixada, com internet. Token e ID ficam guardados apenas neste celular. Para criar o bot: no Telegram, abra @BotFather, envie /newbot e copie o token. Depois escreva uma mensagem ao bot, ou adicione-o a um grupo e escreva nele, e toque em Descobrir. Mensagens repetidas do mesmo aviso são limitadas a uma a cada 2 minutos.</p>
+  </div>
+  <div class="card">
+    <h2>Planilha do Google (acompanhamento do PCP)</h2>
+    <label for="syUrl">Endereço do script</label>
+    <input id="syUrl" type="text" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="syKey" style="margin-top:10px">Chave</label>
+    <input id="syKey" type="password" autocomplete="off">
+    <label for="syDev" style="margin-top:10px">Nome deste aparelho</label>
+    <input id="syDev" type="text" autocomplete="off" placeholder="ex.: Celular Corte 1">
+    <div class="row" style="margin-top:12px"><button class="btn pri sm" id="sySave">Salvar</button><button class="btn sm" id="syTest">Testar conexão</button></div>
+    <div class="state" id="syMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
+    <p class="note">Cada início, parada, retomada, fim e descarte vai para a planilha. Sem internet, o celular guarda e envia depois. Eventos aguardando envio: <b id="syQ">0</b>.</p>
   </div>
 </section>
 
@@ -217,37 +291,33 @@ th{color:var(--mute);font-weight:600;font-size:13px}
     </tr></thead><tbody id="tb"></tbody></table></div>
     <div class="empty" id="regEmpty">Sem registros. Aponte uma operação ou rode o simulador de solda.</div>
   </div>
-  <div class="card">
-    <h2>Avisos no Telegram</h2>
-    <label for="tgTok">Token do bot</label>
-    <input id="tgTok" type="password" autocomplete="off" placeholder="123456789:AAE...">
-    <label for="tgChat" style="margin-top:10px">ID do chat ou grupo</label>
-    <div class="row" style="align-items:center"><input id="tgChat" type="text" inputmode="numeric" placeholder="ex.: -1001234567890"><button class="btn sm" id="tgFind" style="flex:0 0 auto">Descobrir</button></div>
-    <div class="state" id="tgMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
-    <div style="margin-top:12px;display:grid;gap:8px;font-size:15px">
-      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgA" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Alertas: peça sem OP apontada e bancada vazia com OP aberta</label>
-      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgD" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--acc)"> Desvio de tempo acima de <input id="tgLim" type="number" min="1" value="20" style="width:80px;min-height:40px"> %</label>
-      <label style="display:flex;gap:10px;align-items:center;color:var(--ink);margin:0"><input id="tgP" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)"> Aviso a cada peça concluída (gera muitas mensagens)</label>
-    </div>
-    <div class="row" style="margin-top:12px"><button class="btn pri sm" id="tgSave">Salvar</button><button class="btn sm" id="tgTest">Enviar teste</button></div>
-    <p class="note">Funciona só na versão baixada, com internet. Token e ID ficam guardados apenas neste celular. Para criar o bot: no Telegram, abra @BotFather, envie /newbot e copie o token. Depois escreva uma mensagem ao bot, ou adicione-o a um grupo e escreva nele, e toque em Descobrir. Mensagens repetidas do mesmo aviso são limitadas a uma a cada 2 minutos.</p>
-  </div>
-</section>
+  </section>
 </main>
 
 <script>
 "use strict";
-/* ---------- dados do piloto (tempos da ficha, em segundos por peça) ---------- */
-var OPS={
- "3446-01":{ficha:"021090",prod:"Piso Urban 690×1000",qty:127,ops:[
-  {n:"Cortar fios",t:41},{n:"Cortar barras",t:69},{n:"Furar cantoneira",t:91},{n:"Cronear",t:34},{n:"Cortar piso",t:84},
-  {n:"Soldar cantoneira",t:1447,arc:true,rate:3.23},{n:"Embalar",t:60}]},
- "3470-03":{ficha:"000839",prod:"Artis 2114×2170 pré-zincado",qty:7,ops:[
-  {n:"Cortar fios",t:87},{n:"Cortar barra",t:106},{n:"Cronear",t:119},{n:"Cortar gradil",t:53},{n:"Emoldurar",t:72},
-  {n:"Soldar olhete",t:99,arc:true,semOP:true},{n:"Embalar",t:60}]}
-};
-var KEY="perm_apont_v1";
-var st={op:"3446-01",oi:null,run:null,recs:[]};
+/* ---------- abas ---------- */
+var SUP=false;
+function goTab(t){
+ if(t==="cfg"&&!SUP)return;
+ if(t!=="cfg")SUP=false;
+ document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-selected",x.dataset.t===t)});
+ ["posto","pn","solda","reg","cfg"].forEach(function(x){$("t-"+x).hidden=(x!==t)});
+ if(t==="reg")renderRecs();if(t==="solda")drawChart();if(t==="pn")renderPanel();window.scrollTo(0,0);
+}
+document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){goTab(b.dataset.t)})});
+
+/* ---------- OPs do dia (arquivo ops.json) ---------- */
+var OPS={},CAT={demo:true,gen:null,cache:false};
+var DEMO={gerado:null,ops:[
+ {op:"00344601001",ficha:"021090",produto:"Piso Urban 690×1000",qtd:127,operacoes:[
+  {n:"Cortar fios",t:41,posto:"corte"},{n:"Cortar barras",t:69,posto:"corte"},{n:"Furar cantoneira",t:91,posto:"furacao"},{n:"Cronear",t:34,posto:"cronear"},{n:"Cortar piso",t:84,posto:"corte"},
+  {n:"Soldar cantoneira",t:1447,arc:true,rate:3.23,posto:"solda1"},{n:"Embalar",t:60,posto:"embal"}]},
+ {op:"00347003001",ficha:"000839",produto:"Artis 2114×2170 pré-zincado",qtd:7,operacoes:[
+  {n:"Cortar fios",t:87,posto:"corte"},{n:"Cortar barra",t:106,posto:"corte"},{n:"Cronear",t:119,posto:"cronear"},{n:"Cortar gradil",t:53,posto:"corte"},{n:"Emoldurar",t:72},
+  {n:"Soldar olhete",t:99,arc:true,semOP:true,posto:"solda1"},{n:"Embalar",t:60,posto:"embal"}]}]};
+var KEY="perm_apont_v1",CKEY="perm_cat_v1";
+var st={op:null,oi:null,run:null,recs:[]};
 function $(i){return document.getElementById(i)}
 function pad(n){return n<10?"0"+n:""+n}
 function fmt(s){s=Math.max(0,Math.round(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?pad(h)+":"+pad(m)+":"+pad(s%60):pad(m)+":"+pad(s%60)}
@@ -255,69 +325,293 @@ function brl(v){return v==null?"–":v.toLocaleString("pt-BR",{style:"currency",
 function pct(v){return v==null?"–":(v>0?"+":"")+v.toFixed(1).replace(".",",")+"%"}
 function load(){try{var j=localStorage.getItem(KEY);if(j)st.recs=JSON.parse(j)||[]}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st.recs))}catch(e){}}
-
-/* ---------- abas ---------- */
-document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){
- document.querySelectorAll("#tabs button").forEach(function(x){x.setAttribute("aria-selected",x===b)});
- ["posto","solda","reg"].forEach(function(t){$("t-"+t).hidden=(t!==b.dataset.t)});
- if(b.dataset.t==="reg")renderRecs();
- if(b.dataset.t==="solda")drawChart();
-})});
+function opLab(){var o=OPS[curKey()];return o?o.label:""}
+function setCatalog(j,demo,cache){
+ OPS={};
+ (j.ops||[]).forEach(function(o){
+  var c=String(o.op).replace(/\D/g,""),num=c.slice(0,6).replace(/^0+/,"")||"0",item=c.slice(6,8),seq=c.slice(8);
+  OPS[c]={code:c,label:o.label||(num+"-"+item+(seq&&seq!=="001"?"/"+seq:"")),ficha:o.ficha,prod:o.produto,qty:o.qtd,
+   ops:(o.operacoes||[]).map(function(x){return{n:x.n,t:x.t,arc:!!x.arc,rate:x.rate==null?null:x.rate,semOP:!!x.semOP,posto:x.posto||null}})};
+ });
+ CAT={demo:!!demo,gen:j.gerado||null,cache:!!cache};
+ renderCat();try{renderPanel()}catch(e){}
+}
+function renderCat(){
+ var n=Object.keys(OPS).length,t;
+ if(CAT.demo)t="Dados de exemplo: as duas OPs do piloto. Para usar as OPs reais, publique o arquivo ops.json do dia.";
+ else{var g=CAT.gen?new Date(CAT.gen):null;t="OPs de hoje: "+n+(g&&!isNaN(g)?" · arquivo gerado em "+pad(g.getDate())+"/"+pad(g.getMonth()+1)+" "+pad(g.getHours())+":"+pad(g.getMinutes()):"")+(CAT.cache?" · cópia guardada neste celular (sem conexão)":"")}
+ $("catInfo").textContent=t;
+ $("demoBanner").hidden=!CAT.demo;
+ var box=$("demoChips");box.textContent="";
+ if(CAT.demo)Object.keys(OPS).forEach(function(k){var b=document.createElement("button");b.className="btn sm";b.style.marginRight="8px";b.textContent="Exemplo: OP "+OPS[k].label;b.addEventListener("click",function(){loadOp(k)});box.appendChild(b)});
+}
+function loadCatalog(){
+ setCatalog(DEMO,true,false);
+ fetch("ops.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+  setCatalog(j,false,false);try{localStorage.setItem(CKEY,JSON.stringify(j))}catch(e){}
+ }).catch(function(){
+  try{var c=localStorage.getItem(CKEY);if(c)setCatalog(JSON.parse(c),false,true)}catch(e){}
+ });
+}
+function findOp(raw){
+ var c=String(raw||"").trim(),d=c.replace(/\D/g,""),keys=Object.keys(OPS);if(!d)return null;
+ if(OPS[d])return d;
+ var m=c.match(/^(\d{1,6})\s*[-\/. ]\s*(\d{1,2})$/);
+ if(m)d=("000000"+m[1]).slice(-6)+("0"+m[2]).slice(-2);
+ var pre=keys.filter(function(k){return k.indexOf(d)===0});
+ if(d.length>=8&&pre.length)return pre.sort()[0];
+ var inside=keys.filter(function(k){return d.indexOf(k)>=0});
+ return inside.length?inside[0]:null;
+}
+function feedback(){try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(function(){o.stop();a.close()},120)}catch(e){}}
+function sMsg(t){$("scanMsg").textContent=t}
+function show(id){["pScan","pOps"].forEach(function(x){$(x).hidden=x!==id})}
+function loadOp(key){st.op=key;st.oi=null;if(st.loaded.indexOf(key)<0){st.loaded.push(key);saveRuns()}sMsg("");show("pOps");renderHead();renderOps();window.scrollTo(0,0)}
+function tryCode(raw){
+ var k=findOp(raw);
+ if(k){feedback();loadOp(k);return true}
+ sMsg("A OP "+String(raw).trim()+" não está no arquivo de hoje. Confira o número ou avise o escritório.");return false;
+}
 
 /* ---------- aba Posto ---------- */
-function curOp(){var o=OPS[st.op];return st.oi==null?null:o.ops[st.oi]}
-function buildOpSel(){
- var s=$("opSel");Object.keys(OPS).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent="OP "+k+" · ficha "+OPS[k].ficha;s.appendChild(o)});
- s.addEventListener("change",function(){if(st.run)return;st.op=s.value;st.oi=null;renderOps()});
+function renderHead(){
+ var o=OPS[st.op],h=$("opHead");h.textContent="";if(!o)return;
+ var a=document.createElement("div");a.style.cssText="font-size:20px;font-weight:700";a.textContent="OP "+o.label;
+ var b=document.createElement("div");b.textContent=o.prod+" · "+o.qty+" peças no lote";
+ var c=document.createElement("div");c.className="state";c.textContent="Ficha de custo "+o.ficha;
+ h.appendChild(a);h.appendChild(b);h.appendChild(c);
 }
 function renderOps(){
- var o=OPS[st.op];
- $("opSel").value=st.op;$("opSel").disabled=!!st.run;
- $("opInfo").textContent=o.prod+" · "+o.qty+" peças no lote";
+ var o=OPS[st.op];if(!o)return;
  var box=$("opsList");box.textContent="";
+ var dqs={};o.ops.forEach(function(op){dqs[nOp(op.n)]=doneQty(st.op,op.n)});
  o.ops.forEach(function(op,i){
-  var b=document.createElement("button");b.className="op";b.setAttribute("aria-pressed",st.oi===i);b.disabled=!!st.run&&st.oi!==i;
+  var running=st.runs.some(function(r){return r.k===st.op&&nOp(r.n)===nOp(op.n)}),dq=dqs[nOp(op.n)],fin=dq>=o.qty,part=dq>0&&!fin;
+  var b=document.createElement("button");b.className="op"+(running?" run":fin?" done":"");
   var l=document.createElement("span");l.textContent=op.n;var sm=document.createElement("small");sm.textContent="Ficha: "+fmt(op.t)+" por peça · lote "+fmt(op.t*o.qty);l.appendChild(sm);
   var r=document.createElement("span");
+  if(running){var g=document.createElement("span");g.className="tag arc";g.textContent="em execução";r.appendChild(g);r.appendChild(document.createTextNode(" "))}
+  else if(fin){var g2=document.createElement("span");g2.className="tag";g2.textContent="concluída";r.appendChild(g2);r.appendChild(document.createTextNode(" "))}
+  else if(part){var g3=document.createElement("span");g3.className="tag";g3.textContent="parcial "+dq+"/"+o.qty;r.appendChild(g3);r.appendChild(document.createTextNode(" "))}
   if(op.arc){var t=document.createElement("span");t.className="tag arc";t.textContent="arco";r.appendChild(t);r.appendChild(document.createTextNode(" "))}
   if(op.semOP){var w=document.createElement("span");w.className="tag";w.textContent="não consta na OP";r.appendChild(w)}
   b.appendChild(l);b.appendChild(r);
-  b.addEventListener("click",function(){if(st.run)return;st.oi=i;renderOps()});
+  b.addEventListener("click",function(){if(running){goTab("pn");return}startRuns([{k:st.op,i:i}]);goTab("pn")});
   box.appendChild(b);
  });
- var c=curOp();
- $("curName").textContent=c?("OP "+st.op+" · "+c.n+" · ficha "+fmt(c.t)+" por peça"):"Escolha uma operação.";
- $("rate").value=c&&c.rate!=null?c.rate:"";
- if(!st.run)$("qty").value=o.qty;
- $("bStart").disabled=!c||!!st.run;
 }
-$("rate").addEventListener("input",function(){var c=curOp();if(c){var v=parseFloat($("rate").value);c.rate=isNaN(v)?null:v}});
-function netMs(){var r=st.run;if(!r)return 0;var now=Date.now();var p=r.pausedMs+(r.pausedAt?now-r.pausedAt:0);return now-r.start-p}
-function clockText(){var s=Math.round(netMs()/1000);return pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60)}
-setInterval(function(){$("clock").textContent=st.run?clockText():"00:00:00"},250);
+$("bChange").addEventListener("click",function(){st.op=null;st.oi=null;$("opCode").value="";show("pScan")});
+$("bCode").addEventListener("click",function(){tryCode($("opCode").value)});
+$("opCode").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();tryCode($("opCode").value)}});
 
-$("bStart").addEventListener("click",function(){
- if(!curOp())return;
- st.run={start:Date.now(),pausedMs:0,pausedAt:null,why:[]};
- $("runState").textContent="Em andamento";
- $("bStart").disabled=true;$("bPause").disabled=false;$("bStop").disabled=false;$("qty").disabled=false;
- renderOps();
-});
-$("bPause").addEventListener("click",function(){
- var r=st.run;if(!r)return;
- if(r.pausedAt){r.pausedMs+=Date.now()-r.pausedAt;r.pausedAt=null;$("bPause").textContent="Parada";$("pauseBox").hidden=true;$("runState").textContent="Em andamento"}
- else{r.pausedAt=Date.now();r.why.push($("pauseWhy").value);$("bPause").textContent="Retomar";$("pauseBox").hidden=false;$("runState").textContent="Parada"}
-});
-$("pauseWhy").addEventListener("change",function(){var r=st.run;if(r&&r.pausedAt&&r.why.length)r.why[r.why.length-1]=$("pauseWhy").value});
-$("bStop").addEventListener("click",function(){
- var r=st.run;if(!r)return;
- if(r.pausedAt){r.pausedMs+=Date.now()-r.pausedAt;r.pausedAt=null}
- var end=Date.now(),op=curOp(),qty=Math.max(1,parseInt($("qty").value,10)||1);
- var liq=(end-r.start-r.pausedMs)/1000;
- addRec({op:st.op,ficha:OPS[st.op].ficha,oper:op.n,origem:"toque",ini:r.start,fim:end,par:r.pausedMs/1000,liq:liq,qtd:qty,sp:liq/qty,fs:op.t,rate:op.rate==null?null:op.rate,obs:r.why.join(", ")});
- st.run=null;$("runState").textContent="Parado";$("bPause").textContent="Parada";$("pauseBox").hidden=true;
- $("bPause").disabled=true;$("bStop").disabled=true;renderOps();
-});
+/* ---------- painel: várias OPs ao mesmo tempo ---------- */
+var RKEY="perm_runs_v1";st.runs=[];st.fin=[];st.loaded=[];var SEL={};
+function today(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function sameDay(ms){var d=new Date(ms),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
+function loadRuns(){try{var j=JSON.parse(localStorage.getItem(RKEY)||"{}");st.runs=j.runs||[];var lim=Date.now()-864e5;st.fin=(j.fin||[]).filter(function(x){return x.endAt>lim});st.loaded=j.day===today()?(j.loaded||[]):[]}catch(e){}}
+function saveRuns(){try{localStorage.setItem(RKEY,JSON.stringify({runs:st.runs,fin:st.fin.slice(-60),loaded:st.loaded,day:today()}))}catch(e){}}
+function nOp(n){return String(n).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/s$/,"").trim()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function segsOf(x,now){return x.segs.map(function(g){return[g.s,g.e==null?now:g.e]})}
+function wOf(x){return Math.max(1,(x.t||1)*(x.q||1))}
+function netOf(x,now){return segsOf(x,now).reduce(function(a,g){return a+g[1]-g[0]},0)}
+/* tempo da máquina dividido entre OPs que rodam a mesma operação ao mesmo tempo, na proporção do tempo previsto */
+function alloc(r,now){
+ var peers=st.runs.concat(st.fin).filter(function(x){return x.id!==r.id&&nOp(x.n)===nOp(r.n)}),tot=0,shared={};
+ segsOf(r,now).forEach(function(g){
+  var b=[g[0],g[1]];
+  peers.forEach(function(p){segsOf(p,now).forEach(function(h){if(h[1]>g[0]&&h[0]<g[1])b.push(Math.max(g[0],h[0]),Math.min(g[1],h[1]))})});
+  b=b.filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(x,y){return x-y});
+  for(var i=0;i<b.length-1;i++){
+   var a0=b[i],a1=b[i+1],mid=(a0+a1)/2,W=wOf(r);
+   peers.forEach(function(p){if(segsOf(p,now).some(function(h){return mid>=h[0]&&mid<h[1]})){W+=wOf(p);shared[p.label]=1}});
+   tot+=(a1-a0)*wOf(r)/W;
+  }
+ });
+ return{ms:tot,peers:Object.keys(shared)};
+}
+function startRuns(list){
+ var now=Date.now(),g=list.length>1?uid():null;
+ list.forEach(function(it){var o=OPS[it.k],c=o.ops[it.i];
+  st.runs.push({id:uid(),k:it.k,i:it.i,g:g,label:o.label,prod:o.prod,ficha:o.ficha,n:c.n,t:c.t,q:o.qty,rate:c.rate==null?null:c.rate,segs:[{s:now,e:null}],paused:false,why:[]});var nr=st.runs[st.runs.length-1];nr.q=Math.max(1,o.qty-doneQty(it.k,c.n));emit("inicio",nr,{})});
+ list.forEach(function(it){delete SEL[it.k+"|"+it.i]});
+ saveRuns();renderPanel();renderOps();
+}
+function curKey(){var r=st.runs[st.runs.length-1];return r?r.k:st.op}
+function curOp(){var r=st.runs[st.runs.length-1];if(r){var o=OPS[r.k];return o&&o.ops[r.i]?o.ops[r.i]:{n:r.n,t:r.t,rate:r.rate}}return null}
+/* janela de confirmação */
+function modal(title,nodes,okText,onOk){
+ var m=$("modal");$("modalTitle").textContent=title;var b=$("modalBody");b.textContent="";nodes.forEach(function(n){b.appendChild(n)});
+ $("modalOk").textContent=okText;m._ok=onOk;m.hidden=false;
+}
+$("modalOk").addEventListener("click",function(){var m=$("modal"),f=m._ok;m.hidden=true;m._ok=null;if(f)f()});
+$("modalNo").addEventListener("click",function(){$("modal").hidden=true;$("modal")._ok=null});
+function field(label,type,val,ph){var w=document.createElement("div");w.style.marginBottom="10px";var l=document.createElement("label");l.textContent=label;var i=document.createElement("input");i.type=type;i.value=val==null?"":val;if(ph)i.placeholder=ph;if(type==="number")i.setAttribute("inputmode","decimal");w.appendChild(l);w.appendChild(i);return{el:w,input:i}}
+function askPause(r){
+ var w=document.createElement("div"),l=document.createElement("label");l.textContent="Motivo da parada";
+ var s=document.createElement("select");["Falta de material","Setup / troca de ferramenta","Manutenção","Outro"].forEach(function(t){var o=document.createElement("option");o.textContent=t;s.appendChild(o)});
+ w.appendChild(l);w.appendChild(s);
+ modal("Parar "+r.n,[w],"Parar",function(){var g=r.segs[r.segs.length-1];if(g.e==null)g.e=Date.now();r.paused=true;r.why.push(s.value);saveRuns();emit("parada",r,{obs:s.value});renderPanel()});
+}
+function resumeRun(r){r.segs.push({s:Date.now(),e:null});r.paused=false;saveRuns();emit("retomada",r,{});renderPanel()}
+function askFinish(r){
+ var o=OPS[r.k],tot=o?o.qty:r.q,dq=doneQty(r.k,r.n),falta=Math.max(0,tot-dq);
+ var info=document.createElement("p");info.className="note";info.style.margin="0 0 10px";
+ info.textContent="Lote: "+tot+" peças. Já apontadas: "+dq+". Faltam "+falta+".";
+ var q=field("Peças feitas agora","number",Math.max(1,Math.min(r.q,falta||r.q))),rt=field("R$ por minuto (supervisor, opcional)","number",r.rate==null?"":r.rate,"a confirmar");
+ modal("Finalizar "+r.n,[info,q.el,rt.el],"Finalizar",function(){
+  var qty=Math.max(1,parseInt(q.input.value,10)||1),rate=parseFloat(rt.input.value);
+  if(dq+qty>tot){
+   var w=document.createElement("p");w.textContent="Com estas "+qty+" peças, o total passa a "+(dq+qty)+", acima das "+tot+" do lote. Registrar mesmo assim?";
+   modal("Passa do lote",[w],"Registrar",function(){finishRun(r,qty,rate)});
+  }else finishRun(r,qty,rate);
+ });
+}
+function finishRun(r,qty,rate){
+ var now=Date.now(),g=r.segs[r.segs.length-1];if(g.e==null)g.e=now;
+ var al=alloc(r,now),wall=netOf(r,now),liq=al.ms/1000,gross=now-r.segs[0].s,rt=isNaN(rate)?r.rate:rate;
+ st.runs=st.runs.filter(function(x){return x.id!==r.id});r.endAt=now;st.fin.push(r);saveRuns();
+ var obs=r.why.join(", ");
+ if(al.peers.length)obs=(obs?obs+"; ":"")+"aproveitamento com OP "+al.peers.join(", ")+"; tempo da máquina "+fmt(wall/1000)+" dividido pelo tempo previsto";
+ addRec({op:r.label,opk:r.k,ficha:r.ficha,oper:r.n,origem:"toque",ini:r.segs[0].s,fim:now,par:(gross-wall)/1000,liq:liq,qtd:qty,sp:liq/qty,fs:r.t,rate:rt==null?null:rt,obs:obs});
+ emit("fim",r,{qtd:qty,liq:liq,par:(gross-wall)/1000,devPct:st.recs[0].devPct,devRs:st.recs[0].devRs,obs:obs});
+ renderPanel();renderOps();
+}
+function askDiscard(r){
+ var p=document.createElement("p");p.textContent="O tempo desta operação será descartado e nada será registrado.";
+ modal("Descartar "+r.n+"?",[p],"Descartar",function(){st.runs=st.runs.filter(function(x){return x.id!==r.id});saveRuns();emit("descarte",r,{});renderPanel();renderOps()});
+}
+function doneQty(k,name){var t=0,n=nOp(name);st.recs.forEach(function(x){if(x.origem==="toque"&&x.opk===k&&nOp(x.oper)===n)t+=x.qtd||0});return t}
+function isComplete(x){var o=OPS[x.opk];return !o||doneQty(x.opk,x.oper)>=o.qty}
+function todayDone(){return st.recs.filter(function(x){return x.origem==="toque"&&sameDay(x.fim)})}
+function pendList(){
+ var out=[],run={};
+ st.runs.forEach(function(r){run[r.k+"|"+nOp(r.n)]=1});
+ Object.keys(OPS).forEach(function(k){var o=OPS[k];o.ops.forEach(function(c,i){
+  var mine=c.posto?c.posto===D.posto:st.loaded.indexOf(k)>=0;
+  if(!mine)return;if(run[k+"|"+nOp(c.n)])return;
+  var dq=doneQty(k,c.n);if(dq>=o.qty)return;
+  out.push({k:k,i:i,o:o,c:c,dq:dq});
+ })});
+ return out;
+}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function mini(txt,cls,fn,title){var b=el("button","btn mini "+(cls||""),txt);if(title){b.title=title;b.setAttribute("aria-label",title)}b.addEventListener("click",fn);return b}
+function sect(title,color){var h=el("h2",null,title);h.style.cssText="margin:14px 0 6px;color:"+color;return h}
+function groupBy(list,fn){var gr={},ord=[];list.forEach(function(x){var g=nOp(fn(x));if(!gr[g]){gr[g]=[];ord.push(g)}gr[g].push(x)});ord.sort();return ord.map(function(g){return gr[g]})}
+function renderPanel(){
+ var R=$("pnRun"),P=$("pnPend"),X=$("pnDone");R.textContent=P.textContent=X.textContent="";
+ $("pnPosto").value=D.posto;
+ var pend=pendList(),done=todayDone().filter(isComplete);
+ $("nRun").textContent=st.runs.length;$("nPend").textContent=pend.length;$("nDone").textContent=done.length;
+ /* em execução: uma caixa por operação; várias OPs na mesma caixa = aproveitamento */
+ if(st.runs.length){R.appendChild(sect("Em execução","var(--g)"));
+  groupBy(st.runs,function(r){return r.n}).forEach(function(L){
+   var c=el("div","grp g"),h=el("div","gt");h.appendChild(el("span",null,L[0].n));
+   if(L.length>1)h.appendChild(el("span","tag arc","aproveitamento ×"+L.length));
+   c.appendChild(h);
+   L.forEach(function(r){
+    var row=el("div","r2"),l1=el("div","l1");l1.appendChild(el("span","opn",r.label));
+    var k=el("span","clk2",fmt(netOf(r,Date.now())/1000));k.dataset.rid=r.id;l1.appendChild(k);row.appendChild(l1);
+    var l2=el("div","l2");l2.appendChild(el("span","sub",r.prod+" · ficha "+fmt(r.t)+"/peça"+(r.paused?" · PARADA: "+r.why[r.why.length-1]:"")));
+    var bt=el("span","bts");
+    bt.appendChild(r.paused?mini("Retomar","",function(){resumeRun(r)}):mini("Parar","",function(){askPause(r)}));
+    bt.appendChild(mini("Finalizar","bad",function(){askFinish(r)}));
+    bt.appendChild(mini("✕","",function(){askDiscard(r)},"Descartar"));
+    l2.appendChild(bt);row.appendChild(l2);c.appendChild(row);
+   });
+   R.appendChild(c);
+  });
+ }
+ /* pendentes, por operação */
+ P.appendChild(sect("Pendentes","var(--bad)"));
+ if(!pend.length)P.appendChild(el("div","empty","Nenhuma operação pendente para este posto."));
+ groupBy(pend,function(p){return p.c.n}).forEach(function(L){
+  var c=el("div","grp r"),h=el("div","gt");h.appendChild(el("span",null,L[0].c.n));
+  if(L.length>1)h.appendChild(el("span","tag arc","mesma operação ×"+L.length));
+  c.appendChild(h);
+  var n=L.filter(function(p){return SEL[p.k+"|"+p.i]}).length;
+  if(L.length>1){
+   var gc=el("div","gc");
+   gc.appendChild(mini(n===L.length?"Desmarcar todas":"Marcar todas","",function(){L.forEach(function(p){if(n===L.length)delete SEL[p.k+"|"+p.i];else SEL[p.k+"|"+p.i]=1});renderPanel()}));
+   var go=mini("Iniciar juntas ("+n+")","pri",function(){var a=L.filter(function(p){return SEL[p.k+"|"+p.i]}).map(function(p){return{k:p.k,i:p.i}});if(a.length)startRuns(a)});go.disabled=!n;gc.appendChild(go);c.appendChild(gc);
+  }
+  L.forEach(function(p){
+   var row=el("div","r2"),l1=el("div","l1");l1.style.alignItems="center";
+   if(L.length>1){var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!SEL[p.k+"|"+p.i];cb.style.cssText="width:24px;height:24px;flex:0 0 auto;accent-color:var(--acc)";cb.addEventListener("change",function(){if(cb.checked)SEL[p.k+"|"+p.i]=1;else delete SEL[p.k+"|"+p.i];renderPanel()});l1.appendChild(cb)}
+   var tx=el("div");tx.style.cssText="flex:1 1 auto;min-width:0";tx.appendChild(el("div","opn",p.o.label));tx.appendChild(el("div","sub",p.o.prod+" · "+(p.dq>0?"PARCIAL "+p.dq+"/"+p.o.qty+", faltam "+(p.o.qty-p.dq)+" · ":"")+"ficha "+fmt(p.c.t)+"/peça · "+(p.dq>0?"falta ":"lote ")+fmt(p.c.t*(p.o.qty-p.dq))));
+   l1.appendChild(tx);l1.appendChild(mini("Iniciar","pri",function(){startRuns([{k:p.k,i:p.i}])}));
+   row.appendChild(l1);c.appendChild(row);
+  });
+  P.appendChild(c);
+ });
+ /* concluídas, por operação */
+ if(done.length){X.appendChild(sect("Concluídas hoje","var(--bl)"));
+  groupBy(done.slice(0,40),function(x){return x.oper}).forEach(function(L){
+   var c=el("div","grp b"),h=el("div","gt");h.appendChild(el("span",null,L[0].oper));
+   if(L.some(function(x){return x.obs&&x.obs.indexOf("aproveitamento")>=0}))h.appendChild(el("span","tag arc","aproveitamento"));
+   c.appendChild(h);
+   L.forEach(function(x){
+    var row=el("div","r2"),l1=el("div","l1");l1.appendChild(el("span","opn",x.op));
+    var d=el("span",null,pct(x.devPct));d.style.cssText="font-weight:700;font-size:18px;color:"+(x.devPct>0?"var(--bad)":"var(--g)");l1.appendChild(d);row.appendChild(l1);
+    row.appendChild(el("div","sub",x.qtd+" peça(s) · "+fmt(x.sp)+"/peça (ficha "+fmt(x.fs)+")"+(x.devRs!=null?" · "+brl(x.devRs):"")));
+    c.appendChild(row);
+   });
+   X.appendChild(c);
+  });
+ }
+}
+setInterval(function(){document.querySelectorAll("[data-rid]").forEach(function(e){var r=st.runs.filter(function(x){return x.id===e.dataset.rid})[0];if(r)e.textContent=fmt(netOf(r,Date.now())/1000)})},1000);
+$("pnPosto").addEventListener("change",function(){var s=$("postoSel");s.value=$("pnPosto").value;s.dispatchEvent(new Event("change"));SEL={};renderPanel()});
+
+/* ---------- leitor de código de barras ---------- */
+var SC={stream:null,own:false,timer:null,det:null,rd:null,cnv:null,busy:false};
+function scMsg(t){$("scMsg").textContent=t}
+function scStop(){
+ if(SC.timer){clearInterval(SC.timer);SC.timer=null}
+ var v=$("scVideo");try{v.pause()}catch(e){}v.srcObject=null;
+ if(SC.stream&&SC.own)SC.stream.getTracks().forEach(function(t){t.stop()});
+ SC.stream=null;SC.own=false;$("scanner").hidden=true;
+}
+function scResult(raw){if(!raw)return;scStop();tryCode(raw)}
+function loadZX(cb){
+ if(window.ZXing)return cb(true);
+ var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";
+ s.onload=function(){cb(!!window.ZXing)};s.onerror=function(){cb(false)};document.head.appendChild(s);
+}
+function scLoop(){
+ var v=$("scVideo");
+ if(SC.det){
+  SC.timer=setInterval(function(){if(SC.busy||v.readyState<2)return;SC.busy=true;SC.det.detect(v).then(function(r){SC.busy=false;if(r&&r.length)scResult(r[0].rawValue)}).catch(function(){SC.busy=false})},250);
+ }else{
+  loadZX(function(ok){
+   if(!ok){scMsg("Leitor indisponível neste aparelho. Digite o número da OP.");return}
+   var hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.CODE_39,ZXing.BarcodeFormat.ITF,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.DATA_MATRIX]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+   SC.rd=new ZXing.MultiFormatReader();SC.rd.setHints(hints);SC.cnv=document.createElement("canvas");
+   SC.timer=setInterval(function(){
+    if(v.readyState<2||!v.videoWidth)return;
+    SC.cnv.width=v.videoWidth;SC.cnv.height=v.videoHeight;SC.cnv.getContext("2d").drawImage(v,0,0);
+    try{var bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(SC.cnv)));scResult(SC.rd.decode(bm).getText())}catch(e){}
+   },300);
+  });
+ }
+}
+function openScanner(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){sMsg("Câmera indisponível neste navegador. Digite o número da OP.");return}
+ $("scanner").hidden=false;scMsg("Abrindo a câmera...");
+ var go=function(stream,own){
+  SC.stream=stream;SC.own=own;var v=$("scVideo");v.srcObject=stream;v.play().catch(function(){});scMsg("");
+  if("BarcodeDetector" in window){
+   try{SC.det=new BarcodeDetector({formats:["code_128","code_39","itf","ean_13","qr_code","data_matrix"]})}catch(e){SC.det=null}
+  }
+  scLoop();
+ };
+ if(typeof D!=="undefined"&&D.stream&&D.stream.active)return go(D.stream,false);
+ navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false}).then(function(s){go(s,true)}).catch(function(){
+  $("scanner").hidden=true;sMsg("A câmera não ligou. Libere a câmera para este site ou digite o número da OP.")});
+}
+$("bScan").addEventListener("click",openScanner);
+$("scClose").addEventListener("click",scStop);
 
 /* ---------- registros ---------- */
 function addRec(x){
@@ -408,6 +702,7 @@ function syncLabels(){
 }
 function initPostos(){
  loadPS();var s=$("postoSel");POSTOS.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name;s.appendChild(o)});
+ POSTOS.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name;$("pnPosto").appendChild(o)});
  s.addEventListener("change",function(){D.posto=s.value;stopMon();resetDet();applyPS();setSrc()});
  $("modeSel").addEventListener("change",function(){stopMon();resetDet();syncLabels();$("idle").value=$("modeSel").value==="arco"?90:5;savePS();setSrc()});
  ["thr","pthr","mthr"].forEach(function(id){$(id).addEventListener("input",function(){syncLabels();savePS();drawChart()})});
@@ -494,7 +789,7 @@ function process(l,t){
  }
  if(!D.arc&&D.first!=null&&D.lastEnd!=null&&t-D.lastEnd>=(parseInt($("idle").value,10)||90)*1000)closePiece();
 }
-function weldOp(){var o=OPS[st.op];var i=o.ops.findIndex(function(x){return x.arc});return {op:o.ops[i],name:o.ops[i].n}}
+function weldOp(){var o=OPS[curKey()];if(!o)return null;var i=o.ops.findIndex(function(x){return x.arc});return i<0?null:{op:o.ops[i],name:o.ops[i].n}}
 function origem(k){var o={sim:"simulado",file:"vídeo",cam:"câmera"}[D.src];return k+" ("+o+")"}
 function logPiece(txt){
  var row=document.createElement("div");row.style.cssText="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px";row.textContent=txt;
@@ -503,7 +798,8 @@ function logPiece(txt){
 }
 function closePiece(){
  var cyc=(D.lastEnd-D.first)/1000,w=weldOp();D.pieces++;
- addRec({op:st.op,ficha:OPS[st.op].ficha,oper:w.name,origem:origem("arco"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:w.op.t,rate:w.op.rate==null?null:w.op.rate,obs:postoName()+"; arco "+fmt(D.arcMs/1000)+", "+D.bursts+" acendimentos"});
+ if(!w){alertAdd("arco detectado sem OP lida ou sem operação de solda na OP");logPiece("Peça "+D.pieces+": ciclo "+fmt(cyc)+", arco "+fmt(D.arcMs/1000)+". Sem OP: não registrada.");D.first=null;D.lastEnd=null;D.arcMs=0;D.bursts=0;return}
+ addRec({op:opLab(),ficha:OPS[curKey()].ficha,oper:w.name,origem:origem("arco"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:w.op.t,rate:w.op.rate==null?null:w.op.rate,obs:postoName()+"; arco "+fmt(D.arcMs/1000)+", "+D.bursts+" acendimentos"});
  logPiece("Peça "+D.pieces+": ciclo "+fmt(cyc)+" (ficha "+fmt(w.op.t)+", "+pct(st.recs[0].devPct)+"), arco "+fmt(D.arcMs/1000)+", "+D.bursts+" acendimentos.");
  D.first=null;D.lastEnd=null;D.arcMs=0;D.bursts=0;
 }
@@ -516,9 +812,9 @@ function processPres(p,m,t){
   if(p>pt){D.ph++;if(D.ph>=20){D.pres=true;D.ph=0;D.pStart=t-2000;D.activeMs=0;D.absMs=0;D.absAlert=false;
    var c=curOp();
    if($("auto").checked&&!c)alertAdd("peça na bancada sem operação selecionada (aba Posto)");
-   else if(!$("auto").checked&&!st.run)alertAdd("peça na bancada sem OP apontada");}}
+   else if(!$("auto").checked&&!st.runs.length)alertAdd("peça na bancada sem OP apontada");}}
   else D.ph=0;
-  if(st.run&&!D.absAlert&&D.absMs>=60000){D.absAlert=true;alertAdd("OP apontada com bancada vazia há mais de 60 s")}
+  if(st.runs.length&&!D.absAlert&&D.absMs>=60000){D.absAlert=true;alertAdd("OP apontada com bancada vazia há mais de 60 s")}
  }else{
   if(m>mt)D.activeMs+=100;
   if(p<pt){D.pl+=100;if(D.pl>=need){D.pres=false;D.pl=0;D.absMs=0;closePres(t-need)}}else D.pl=0;
@@ -529,7 +825,7 @@ function closePres(tEnd){
  D.pieces++;
  var pc=cyc>0?Math.round(act/cyc*100):0;
  if($("auto").checked&&c){
-  addRec({op:st.op,ficha:OPS[st.op].ficha,oper:c.n,origem:origem("presença"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:c.t,rate:c.rate==null?null:c.rate,obs:postoName()+"; movimento "+fmt(act)+" ("+pc+"% do tempo na bancada)"});
+  addRec({op:opLab(),ficha:OPS[curKey()].ficha,oper:c.n,origem:origem("presença"),ini:Date.now()-cyc*1000,fim:Date.now(),par:0,liq:cyc,qtd:1,sp:cyc,fs:c.t,rate:c.rate==null?null:c.rate,obs:postoName()+"; movimento "+fmt(act)+" ("+pc+"% do tempo na bancada)"});
   logPiece("Peça "+D.pieces+": "+c.n+", "+fmt(cyc)+" na bancada (ficha "+fmt(c.t)+", "+pct(st.recs[0].devPct)+"), movimento "+fmt(act)+" ("+pc+"%).");
  }else logPiece("Peça "+D.pieces+": "+fmt(cyc)+" na bancada, movimento "+fmt(act)+" ("+pc+"%). Sem registro automático.");
 }
@@ -629,7 +925,7 @@ function startMon(){
  D.on=true;D.speed=D.src==="sim"?parseInt($("speed").value,10):1;D.t0=performance.now()-D.vt;
  $("bMon").textContent="Parar monitoramento";$("bMon").className="btn bad";
  var arc=D.mode==="arco";
- $("weldNote").textContent=arc?"Registros vão para OP "+st.op+", operação "+weldOp().name+". Para trocar, escolha a OP na aba Posto.":"Registros vão para a OP e a operação escolhidas na aba Posto.";
+ $("weldNote").textContent=arc?(weldOp()?"Registros vão para OP "+opLab()+", operação "+weldOp().name+".":"Leia uma OP com operação de solda na aba Posto para registrar."):"Registros vão para a OP e a operação escolhidas na aba Posto.";
  D.timer=setInterval(tick,100);wake(true);
 }
 function stopMon(){
@@ -667,7 +963,80 @@ $("tgFind").addEventListener("click",function(){
   else{$("tgChat").value=String(id);tgMsg("Chat encontrado. Toque em Salvar.")}
  }).catch(function(){tgMsg("Não foi possível consultar o Telegram: sem internet, ou esta janela bloqueia conexões externas. Use a versão baixada.")});
 });
-load();loadTG();buildOpSel();renderOps();initPostos();setSrc();renderRecs();
+/* ---------- área do supervisor: 5 toques no título + senha ---------- */
+var PWK="perm_pw_v1",taps=0,tapT=null;
+function sha(t){
+ try{if(window.crypto&&crypto.subtle){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("perm|"+t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}}catch(e){}
+ var h=5381,u="perm|"+t;for(var i=0;i<u.length;i++)h=((h<<5)+h+u.charCodeAt(i))|0;return Promise.resolve("w"+h);
+}
+function pwGet(){try{return localStorage.getItem(PWK)}catch(e){return null}}
+function pwSet(h){try{localStorage.setItem(PWK,h);return true}catch(e){return false}}
+function askSupervisor(msg){
+ var has=pwGet(),note=document.createElement("p");note.className="note";note.style.margin="0 0 10px";note.textContent=msg||"";
+ if(!has){
+  var a=field("Crie a senha do supervisor","password",""),b=field("Repita a senha","password","");
+  modal("Primeiro acesso",[note,a.el,b.el],"Criar",function(){
+   if(a.input.value.length<4){askSupervisor("Use pelo menos 4 caracteres.");return}
+   if(a.input.value!==b.input.value){askSupervisor("As senhas não são iguais.");return}
+   sha(a.input.value).then(function(h){if(pwSet(h)){SUP=true;goTab("cfg")}else askSupervisor("Este navegador não permitiu guardar a senha.")});
+  });
+ }else{
+  var f=field("Senha do supervisor","password","");
+  modal("Área do supervisor",[note,f.el],"Entrar",function(){sha(f.input.value).then(function(h){if(h===has){SUP=true;goTab("cfg")}else askSupervisor("Senha incorreta.")})});
+ }
+}
+$("ttl").addEventListener("click",function(){taps++;clearTimeout(tapT);tapT=setTimeout(function(){taps=0},2500);if(taps>=5){taps=0;askSupervisor()}});
+$("cfgExit").addEventListener("click",function(){SUP=false;goTab("posto")});
+$("cfgPw").addEventListener("click",function(){
+ var a=field("Nova senha","password",""),b=field("Repita a nova senha","password","");
+ modal("Trocar senha",[a.el,b.el],"Trocar",function(){
+  if(a.input.value.length<4||a.input.value!==b.input.value){tgMsg("Senha não alterada: use 4 ou mais caracteres e repita igual.");return}
+  sha(a.input.value).then(function(h){tgMsg(pwSet(h)?"Senha trocada.":"Não foi possível guardar a senha.")});
+ });
+});
+/* ---------- envio para a planilha do Google ---------- */
+var SY={url:"",key:"",dev:"",last:null,err:""},SYK="perm_sync_v1",OUTK="perm_out_v1",flushing=false;st.out=[];
+function loadSY(){
+ try{var j=localStorage.getItem(SYK);if(j)Object.assign(SY,JSON.parse(j))}catch(e){}
+ try{var o=localStorage.getItem(OUTK);if(o)st.out=JSON.parse(o)||[]}catch(e){}
+ if(!SY.dev)SY.dev="aparelho-"+Math.random().toString(36).slice(2,6);
+ $("syUrl").value=SY.url;$("syKey").value=SY.key;$("syDev").value=SY.dev;syncInfo();
+}
+function saveOut(){try{localStorage.setItem(OUTK,JSON.stringify(st.out.slice(-2000)))}catch(e){}}
+function syncInfo(){
+ $("syQ").textContent=st.out.length;
+ var on=!!(SY.url&&SY.key),b=$("syncInfo");b.hidden=!on;
+ if(on)b.textContent=SY.err?"● sem envio: "+SY.err+(st.out.length?" ("+st.out.length+" aguardando)":""):st.out.length?"● enviando ("+st.out.length+" aguardando)":"● sincronizado"+(SY.last?" às "+new Date(SY.last).toLocaleTimeString("pt-BR").slice(0,5):"");
+}
+function emit(tipo,r,x){
+ var o=OPS[r.k],ev={id:uid()+Math.random().toString(36).slice(2,5),ts:Date.now(),posto:D.posto,aparelho:SY.dev,tipo:tipo,run:r.id,op:r.label,opk:r.k,oper:r.n,ficha:r.ficha,prod:r.prod,lote:o?o.qty:r.q,t:r.t};
+ if(x)Object.keys(x).forEach(function(k){ev[k]=x[k]});
+ st.out.push(ev);saveOut();syncInfo();flush();
+}
+function flush(){
+ if(flushing||!SY.url||!SY.key||!st.out.length)return;
+ flushing=true;var batch=st.out.slice(0,50);
+ fetch(SY.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:SY.key,events:batch})})
+  .then(function(r){return r.json()})
+  .then(function(j){
+   flushing=false;
+   if(j&&j.ok){var ids={};batch.forEach(function(e){ids[e.id]=1});st.out=st.out.filter(function(e){return!ids[e.id]});saveOut();SY.last=Date.now();SY.err="";syncInfo();if(st.out.length)flush()}
+   else{SY.err=j&&j.erro==="chave"?"chave recusada":"resposta inesperada";syncInfo()}
+  })
+  .catch(function(){flushing=false;SY.err="sem conexão";syncInfo()});
+}
+setInterval(flush,15000);window.addEventListener("online",flush);
+function syMsg(t){$("syMsg").textContent=t}
+function readSY(){SY.url=$("syUrl").value.trim();SY.key=$("syKey").value.trim();SY.dev=$("syDev").value.trim()||SY.dev}
+$("sySave").addEventListener("click",function(){readSY();try{localStorage.setItem(SYK,JSON.stringify({url:SY.url,key:SY.key,dev:SY.dev}));syMsg("Salvo neste celular.")}catch(e){syMsg("Não foi possível salvar neste navegador.")}SY.err="";syncInfo();flush()});
+$("syTest").addEventListener("click",function(){
+ readSY();if(!SY.url||!SY.key){syMsg("Preencha o endereço e a chave.");return}
+ syMsg("Testando...");
+ fetch(SY.url+(SY.url.indexOf("?")>=0?"&":"?")+"action=ping&key="+encodeURIComponent(SY.key)).then(function(r){return r.json()}).then(function(j){
+  syMsg(j&&j.ok?"Conectado à planilha: "+j.planilha:(j&&j.erro==="chave"?"A chave não confere com a do script.":"O script respondeu, mas algo está errado: "+(j&&j.erro)))
+ }).catch(function(){syMsg("Não foi possível falar com o script: confira o endereço, a internet e se a publicação está como 'Qualquer pessoa'.")});
+});
+load();loadRuns();loadSY();loadTG();loadCatalog();show("pScan");initPostos();setSrc();renderRecs();renderPanel();
 </script>
 </body>
 </html>

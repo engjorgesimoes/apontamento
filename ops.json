@@ -1,0 +1,94 @@
+{
+  "gerado": "2026-12-16T07:00:00-03:00",
+  "ops": [
+    {
+      "op": "00344601001",
+      "ficha": "021090",
+      "produto": "Piso Urban 690x1000",
+      "qtd": 127,
+      "operacoes": [
+        {
+          "n": "Cortar fios",
+          "t": 41,
+          "posto": "corte"
+        },
+        {
+          "n": "Cortar barras",
+          "t": 69,
+          "posto": "corte"
+        },
+        {
+          "n": "Furar cantoneira",
+          "t": 91,
+          "posto": "furacao"
+        },
+        {
+          "n": "Cronear",
+          "t": 34,
+          "posto": "cronear"
+        },
+        {
+          "n": "Cortar piso",
+          "t": 84,
+          "posto": "corte"
+        },
+        {
+          "n": "Soldar cantoneira",
+          "t": 1447,
+          "arc": true,
+          "rate": 3.23,
+          "posto": "solda1"
+        },
+        {
+          "n": "Embalar",
+          "t": 60,
+          "posto": "embal"
+        }
+      ]
+    },
+    {
+      "op": "00347003001",
+      "ficha": "000839",
+      "produto": "Artis 2114x2170 pre-zincado",
+      "qtd": 7,
+      "operacoes": [
+        {
+          "n": "Cortar fios",
+          "t": 87,
+          "posto": "corte"
+        },
+        {
+          "n": "Cortar barra",
+          "t": 106,
+          "posto": "corte"
+        },
+        {
+          "n": "Cronear",
+          "t": 119,
+          "posto": "cronear"
+        },
+        {
+          "n": "Cortar gradil",
+          "t": 53,
+          "posto": "corte"
+        },
+        {
+          "n": "Emoldurar",
+          "t": 72
+        },
+        {
+          "n": "Soldar olhete",
+          "t": 99,
+          "arc": true,
+          "posto": "solda1",
+          "semOP": true
+        },
+        {
+          "n": "Embalar",
+          "t": 60,
+          "posto": "embal"
+        }
+      ]
+    }
+  ]
+}
