@@ -69,7 +69,7 @@ ul.w{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--warn)}
 <nav id="tabs" hidden>
   <button data-t="live" aria-selected="true">Ao vivo</button>
   <button data-t="rep" aria-selected="false">Relatórios</button>
-  <button data-t="ops" aria-selected="false">OPs para os celulares</button>
+  <button data-t="ops" aria-selected="false">OPs para Produção</button>
 </nav>
 <main>
   <div id="cfg" class="card cfg" hidden>
@@ -124,17 +124,17 @@ ul.w{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--warn)}
       <h2>2. Escolha o arquivo</h2>
       <input id="oFile" type="file" accept=".csv,.xlsx,.json,.txt">
       <label class="l" for="oMode">Ao enviar</label>
-      <select id="oMode"><option value="sub">Substituir todas as OPs dos celulares</option><option value="mer">Acrescentar e atualizar (mantém as OPs que já estão lá)</option></select>
+      <select id="oMode"><option value="sub">Substituir todas as OPs da Produção</option><option value="mer">Acrescentar e atualizar (mantém as OPs que já estão lá)</option></select>
       <div class="msg" id="oMsg"></div><ul class="w" id="oWarn"></ul>
       <div class="scroll" style="margin-top:10px"><table id="oPrev"></table></div>
     </div>
     <div class="card">
-      <h2>3. Enviar para os celulares</h2>
+      <h2>3. Enviar para a Produção</h2>
       <button class="btn pri" id="oSend" disabled>Enviar</button>
       <div class="msg" id="oSendMsg"></div>
     </div>
     <div class="card">
-      <h2>OPs que os celulares estão vendo agora</h2>
+      <h2>OPs que a Produção está vendo agora</h2>
       <div class="st" id="oCur">Consultando...</div>
       <div style="margin-top:8px"><button class="btn" id="oReload">Atualizar</button></div>
     </div>
@@ -142,7 +142,7 @@ ul.w{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--warn)}
 </main>
 <script>
 "use strict";
-var POSTOS=[{id:"solda1",name:"Solda 1"},{id:"corte",name:"Corte / serra"},{id:"furacao",name:"Furação"},{id:"cronear",name:"Cronear"},{id:"embal",name:"Embalagem"}];
+var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)"},{id:"corte_barras",name:"Corte de barras (MCB1)"},{id:"cronos1",name:"Cronos 1 (piso / degrau)"},{id:"cronos2",name:"Cronos 2 (gradil)"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)"},{id:"prensa",name:"Prensa 01"},{id:"furadeira",name:"Furadeira de coluna 1"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)"},{id:"moldura",name:"Máquina de moldura"},{id:"bancada",name:"Bancada (solda / montagem)"},{id:"embal",name:"Embalagem"},{id:"externo",name:"Externo (galvanização / pintura)"}];
 var LB=null,CK="perm_acomp_v1",CFG={url:"",key:""},EV=[],CATO=null,lastOk=null,lastErr="",busy=false,PEND=null;
 function $(i){return document.getElementById(i)}
 function pad(n){return n<10?"0"+n:""+n}
@@ -153,7 +153,8 @@ function nOp(n){return String(n).toLowerCase().normalize("NFD").replace(/[\u0300
 function nrm(n){return String(n).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")}
 function sameDay(ms){var d=new Date(ms),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-function pname(id){var p=POSTOS.filter(function(x){return x.id===id})[0];return p?p.name:String(id||"sem posto")}
+var LEGN={solda1:"Solda 1 (antigo)",corte:"Corte / serra (antigo)",furacao:"Furação (antigo)",cronear:"Cronear (antigo)"};
+function pname(id){var p=POSTOS.filter(function(x){return x.id===id})[0];return p?p.name:(LEGN[id]||String(id||"sem posto"))}
 function ago(ms){var s=Math.round((Date.now()-ms)/1000);return s<60?"há "+s+" s":s<3600?"há "+Math.round(s/60)+" min":"há "+Math.round(s/3600)+" h"}
 function label(opk,bruto){var k=String(opk||"").replace(/\D/g,"");if(k.length===11){var num=String(parseInt(k.slice(0,6),10)),seq=k.slice(8);return num+"-"+k.slice(6,8)+(seq!=="001"?"/"+seq:"")}return String(bruto||"")}
 function dstr(ms){var d=new Date(ms);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
@@ -227,7 +228,7 @@ function render(){
    });
    tile.appendChild(c);
   });
-  if(CATO===null)tile.appendChild(el("div","sub","Lista de pendentes indisponível: envie as OPs na aba \"OPs para os celulares\"."));
+  if(CATO===null)tile.appendChild(el("div","sub","Lista de pendentes indisponível: envie as OPs na aba \"OPs para Produção\"."));
   else{
    var d1=el("details"),L1=el("div","list r");d1.appendChild(el("summary",null,"Pendentes ("+pend.length+")"));
    pend.sort(function(a,b){return nOp(a.c.n)<nOp(b.c.n)?-1:nOp(a.c.n)>nOp(b.c.n)?1:0}).forEach(function(p){
@@ -325,7 +326,7 @@ $("rCsv2").addEventListener("click",function(){if(!REP||!REP.ao.length){$("rMsg"
  dl("resumo_por_operacao.csv",L.join("\r\n"))});
 $("rPrint").addEventListener("click",function(){window.print()});
 
-/* ---------- OPs para os celulares ---------- */
+/* ---------- OPs para Produção ---------- */
 var PARSED=null;
 function postoId(v){var n=nrm(v);if(!n)return null;var p=POSTOS.filter(function(x){return nrm(x.id)===n||nrm(x.name)===n||nrm(x.name).indexOf(n)===0})[0];return p?p.id:undefined}
 function parseTempo(v){
@@ -414,9 +415,9 @@ $("oFile").addEventListener("change",function(){
 });
 $("oTpl").addEventListener("click",function(){
  dl("modelo_ops.csv",["OP;Ficha;Produto;Quantidade;Operação;Tempo por peça (s);Posto;Arco (S/N);R$ por minuto",
-  "00344601001;021090;Piso Urban 690x1000;127;Cortar barras;69;Corte / serra;N;",
-  "00344601001;021090;Piso Urban 690x1000;127;Soldar cantoneira;1447;Solda 1;S;3,23",
-  "3470-03;000839;Artis 2114x2170 pre-zincado;7;Cortar fios;87;Corte / serra;N;"].join("\r\n"));
+  "00344601001;021090;Piso Urban 690x1000;127;Cortar barras;69;Corte de barras (MCB1);N;",
+  "00344601001;021090;Piso Urban 690x1000;127;Soldar cantoneira;1447;Bancada (solda / montagem);S;3,23",
+  "3470-03;000839;Artis 2114x2170 pre-zincado;7;Cortar fios;87;Corte de fios (MCF1);N;"].join("\r\n"));
 });
 $("oSend").addEventListener("click",function(){
  if(!PARSED)return;var b=$("oSend"),m=$("oSendMsg");b.disabled=true;m.className="msg";m.textContent="Enviando...";

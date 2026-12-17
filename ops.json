@@ -10,34 +10,34 @@
         {
           "n": "Cortar fios",
           "t": 41,
-          "posto": "corte"
+          "posto": "corte_fios"
         },
         {
           "n": "Cortar barras",
           "t": 69,
-          "posto": "corte"
+          "posto": "corte_barras"
         },
         {
           "n": "Furar cantoneira",
           "t": 91,
-          "posto": "furacao"
+          "posto": "prensa"
         },
         {
           "n": "Cronear",
           "t": 34,
-          "posto": "cronear"
+          "posto": "cronos1"
         },
         {
           "n": "Cortar piso",
           "t": 84,
-          "posto": "corte"
+          "posto": "corte_barras"
         },
         {
           "n": "Soldar cantoneira",
           "t": 1447,
           "arc": true,
           "rate": 3.23,
-          "posto": "solda1"
+          "posto": "bancada"
         },
         {
           "n": "Embalar",
@@ -55,22 +55,22 @@
         {
           "n": "Cortar fios",
           "t": 87,
-          "posto": "corte"
+          "posto": "corte_fios"
         },
         {
           "n": "Cortar barra",
           "t": 106,
-          "posto": "corte"
+          "posto": "corte_barras"
         },
         {
           "n": "Cronear",
           "t": 119,
-          "posto": "cronear"
+          "posto": "cronos1"
         },
         {
           "n": "Cortar gradil",
           "t": 53,
-          "posto": "corte"
+          "posto": "corte_barras"
         },
         {
           "n": "Emoldurar",
@@ -80,7 +80,7 @@
           "n": "Soldar olhete",
           "t": 99,
           "arc": true,
-          "posto": "solda1",
+          "posto": "bancada",
           "semOP": true
         },
         {

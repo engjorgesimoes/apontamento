@@ -95,11 +95,11 @@ th{color:var(--mute);font-weight:600;font-size:13px}
   <h1 id="ttl">Apontamento de operações</h1>
   <p class="sub">Tempo real de cada operação, comparado ao tempo da ficha de custo.</p>
   <div class="sub" id="syncInfo" hidden style="margin-top:6px"></div>
-  <p class="demo" id="demoBanner">Dados de exemplo: OPs do piloto. A câmera liga só na versão instalada.</p>
+  <p class="demo" id="demoBanner">Dados de exemplo: OPs do piloto.</p>
   <nav role="tablist" id="tabs">
     <button role="tab" data-t="posto" aria-selected="true">Posto</button>
     <button role="tab" data-t="pn" aria-selected="false">Painel</button>
-    <button role="tab" data-t="solda" aria-selected="false">Câmera</button>
+    <button role="tab" data-t="solda" aria-selected="false" hidden>Câmera</button>
   </nav>
 </header>
 
@@ -309,14 +309,16 @@ function goTab(t){
 document.querySelectorAll("#tabs button").forEach(function(b){b.addEventListener("click",function(){goTab(b.dataset.t)})});
 
 /* ---------- OPs do dia (arquivo ops.json) ---------- */
+var LEGP={corte:"corte_barras",furacao:"prensa",cronear:"cronos1",solda1:"bancada"};
+function fixPosto(n,p){if(!p)return null;if(!LEGP[p])return p;if(p==="corte")return /fio/i.test(n)?"corte_fios":"corte_barras";if(p==="cronear")return /gradil/i.test(n)?"cronos2":"cronos1";return LEGP[p]}
 var OPS={},CAT={demo:true,gen:null,cache:false};
 var DEMO={gerado:null,ops:[
  {op:"00344601001",ficha:"021090",produto:"Piso Urban 690×1000",qtd:127,operacoes:[
-  {n:"Cortar fios",t:41,posto:"corte"},{n:"Cortar barras",t:69,posto:"corte"},{n:"Furar cantoneira",t:91,posto:"furacao"},{n:"Cronear",t:34,posto:"cronear"},{n:"Cortar piso",t:84,posto:"corte"},
-  {n:"Soldar cantoneira",t:1447,arc:true,rate:3.23,posto:"solda1"},{n:"Embalar",t:60,posto:"embal"}]},
+  {n:"Cortar fios",t:41,posto:"corte_fios"},{n:"Cortar barras",t:69,posto:"corte_barras"},{n:"Furar cantoneira",t:91,posto:"prensa"},{n:"Cronear",t:34,posto:"cronos1"},{n:"Cortar piso",t:84,posto:"mac1"},
+  {n:"Soldar cantoneira",t:1447,arc:true,rate:3.23,posto:"bancada"},{n:"Embalar",t:60,posto:"embal"}]},
  {op:"00347003001",ficha:"000839",produto:"Artis 2114×2170 pré-zincado",qtd:7,operacoes:[
-  {n:"Cortar fios",t:87,posto:"corte"},{n:"Cortar barra",t:106,posto:"corte"},{n:"Cronear",t:119,posto:"cronear"},{n:"Cortar gradil",t:53,posto:"corte"},{n:"Emoldurar",t:72},
-  {n:"Soldar olhete",t:99,arc:true,semOP:true,posto:"solda1"},{n:"Embalar",t:60,posto:"embal"}]}]};
+  {n:"Cortar fios",t:87,posto:"corte_fios"},{n:"Cortar barra",t:106,posto:"corte_barras"},{n:"Cronear",t:119,posto:"cronos2"},{n:"Cortar gradil",t:53,posto:"mac2"},{n:"Emoldurar",t:72,posto:"moldura"},
+  {n:"Soldar olhete",t:99,arc:true,semOP:true,posto:"bancada"},{n:"Embalar",t:60,posto:"embal"}]}]};
 var KEY="perm_apont_v1",CKEY="perm_cat_v1";
 var st={op:null,oi:null,run:null,recs:[]};
 function $(i){return document.getElementById(i)}
@@ -332,7 +334,7 @@ function setCatalog(j,demo,cache){
  (j.ops||[]).forEach(function(o){
   var c=String(o.op).replace(/\D/g,""),num=c.slice(0,6).replace(/^0+/,"")||"0",item=c.slice(6,8),seq=c.slice(8);
   OPS[c]={code:c,label:o.label||(num+"-"+item+(seq&&seq!=="001"?"/"+seq:"")),ficha:o.ficha,prod:o.produto,qty:o.qtd,
-   ops:(o.operacoes||[]).map(function(x){return{n:x.n,t:x.t,arc:!!x.arc,rate:x.rate==null?null:x.rate,semOP:!!x.semOP,posto:x.posto||null}})};
+   ops:(o.operacoes||[]).map(function(x){return{n:x.n,t:x.t,arc:!!x.arc,rate:x.rate==null?null:x.rate,semOP:!!x.semOP,posto:fixPosto(x.n,x.posto)}})};
  });
  CAT={demo:!!demo,gen:j.gerado||null,cache:!!cache};
  renderCat();try{renderPanel()}catch(e){}
@@ -688,11 +690,11 @@ $("bClear").addEventListener("click",function(){
 });
 
 /* ---------- câmera do posto: arco, presença e movimento ---------- */
-var POSTOS=[{id:"solda1",name:"Solda 1",mode:"arco"},{id:"corte",name:"Corte / serra",mode:"presenca"},{id:"furacao",name:"Furação",mode:"presenca"},{id:"cronear",name:"Cronear",mode:"presenca"},{id:"embal",name:"Embalagem",mode:"presenca"}];
+var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)",mode:"presenca"},{id:"corte_barras",name:"Corte de barras (MCB1)",mode:"presenca"},{id:"cronos1",name:"Cronos 1 (piso / degrau)",mode:"presenca"},{id:"cronos2",name:"Cronos 2 (gradil)",mode:"presenca"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)",mode:"presenca"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)",mode:"presenca"},{id:"prensa",name:"Prensa 01",mode:"presenca"},{id:"furadeira",name:"Furadeira de coluna 1",mode:"presenca"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)",mode:"presenca"},{id:"moldura",name:"Máquina de moldura",mode:"presenca"},{id:"bancada",name:"Bancada (solda / montagem)",mode:"arco"},{id:"embal",name:"Embalagem",mode:"presenca"},{id:"externo",name:"Externo (galvanização / pintura)",mode:"presenca"}];
 var PKEY="perm_post_v1",PS={};
 var D={on:false,src:"sim",mode:"arco",video:null,stream:null,vt:0,t0:0,speed:30,samples:[],
  arc:false,hi:0,lo:0,burstStart:0,first:null,lastEnd:null,arcMs:0,bursts:0,pieces:0,timer:null,sim:null,lum:20,
- pres:false,ph:0,pl:0,pStart:0,activeMs:0,prev:null,ref:null,absMs:0,absAlert:false,posto:"solda1",pv:0,mv:0};
+ pres:false,ph:0,pl:0,pStart:0,activeMs:0,prev:null,ref:null,absMs:0,absAlert:false,posto:"bancada",pv:0,mv:0};
 var GW=160,GH=90,ROI={x:.2,y:.2,w:.6,h:.6};var cv=document.createElement("canvas");cv.width=GW;cv.height=GH;var cx=cv.getContext("2d",{willReadFrequently:true});
 function rnd(a,b){return a+Math.random()*(b-a)}
 function postoName(){return POSTOS.filter(function(x){return x.id===D.posto})[0].name}
