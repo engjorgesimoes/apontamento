@@ -110,7 +110,7 @@ th{color:var(--mute);font-weight:600;font-size:13px}
       <button class="btn pri big" id="bScan">Ler OP</button>
       <p class="note" style="text-align:center">Aponte a câmera para o código de barras da OP.</p>
       <label for="opCode" style="margin-top:14px">Sem leitura? Digite o número da OP</label>
-      <div class="row" style="align-items:center"><input id="opCode" type="text" inputmode="numeric" autocomplete="off" placeholder="ex.: 00344601001 ou 3446-01"><button class="btn sm" id="bCode" style="flex:0 0 auto">Buscar</button></div>
+      <div class="row" style="align-items:center"><input id="opCode" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" placeholder="ex.: 00344601001, 3446-01 ou M03818-01"><button class="btn sm" id="bCode" style="flex:0 0 auto">Buscar</button></div>
       <div class="state" id="scanMsg" style="margin-top:8px;font-weight:600;color:var(--ink)"></div>
       <div id="demoChips" style="margin-top:10px"></div>
       <p class="note" id="catInfo"></p>
@@ -294,7 +294,7 @@ th{color:var(--mute);font-weight:600;font-size:13px}
   </section>
 </main>
 
-<div style="text-align:center;font-size:11px;color:#8a877e;padding:14px 0 18px">Versão da tela: 18/12/2026 08:45</div>
+<div style="text-align:center;font-size:11px;color:#8a877e;padding:14px 0 18px">Versão da tela: 18/12/2026 12:40</div>
 <script>
 "use strict";
 /* ---------- abas ---------- */
@@ -328,12 +328,19 @@ function brl(v){return v==null?"–":v.toLocaleString("pt-BR",{style:"currency",
 function pct(v){return v==null?"–":(v>0?"+":"")+v.toFixed(1).replace(".",",")+"%"}
 function load(){try{var j=localStorage.getItem(KEY);if(j)st.recs=JSON.parse(j)||[]}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st.recs))}catch(e){}}
+/* Chave da OP: só dígitos (série normal, 11) ou letra + dígitos (série M, ex.: M0381801001). A letra faz parte da identidade. */
+function normKey(v){var s=String(v==null?"":v).trim().toUpperCase().replace(/[^A-Z0-9]/g,""),l=/^[A-Z]\d/.test(s)?s[0]:"";return l+s.replace(/\D/g,"")}
+function keyLabel(c){
+ var l=/^[A-Z]/.test(c)?c[0]:"",d=c.replace(/\D/g,"");
+ if(l){var n=d.length-5;return l+d.slice(0,n)+"-"+d.slice(n,n+2)+(d.slice(n+2)!=="001"?"/"+d.slice(n+2):"")}
+ var num=d.slice(0,6).replace(/^0+/,"")||"0",item=d.slice(6,8),seq=d.slice(8);return num+"-"+item+(seq&&seq!=="001"?"/"+seq:"");
+}
 function opLab(){var o=OPS[curKey()];return o?o.label:""}
 function setCatalog(j,demo,cache){
  OPS={};
  (j.ops||[]).forEach(function(o){
-  var c=String(o.op).replace(/\D/g,""),num=c.slice(0,6).replace(/^0+/,"")||"0",item=c.slice(6,8),seq=c.slice(8);
-  OPS[c]={code:c,label:o.label||(num+"-"+item+(seq&&seq!=="001"?"/"+seq:"")),ficha:o.ficha,prod:o.produto,qty:o.qtd,
+  var c=normKey(o.op);
+  OPS[c]={code:c,label:o.label||keyLabel(c),ficha:o.ficha,prod:o.produto,qty:o.qtd,
    ops:(o.operacoes||[]).map(function(x){return{n:x.n,t:x.t,arc:!!x.arc,semOP:!!x.semOP,posto:fixPosto(x.n,x.posto)}})};
  });
  CAT={demo:!!demo,gen:j.gerado||null,cache:!!cache};
@@ -371,14 +378,18 @@ function loadCatalog(manual){
  }).then(function(){catBusy=false});
 }
 function findOp(raw){
- var c=String(raw||"").trim(),d=c.replace(/\D/g,""),keys=Object.keys(OPS);if(!d)return null;
- if(OPS[d])return d;
- var m=c.match(/^(\d{1,6})\s*[-\/. ]\s*(\d{1,2})$/);
- if(m)d=("000000"+m[1]).slice(-6)+("0"+m[2]).slice(-2);
- var pre=keys.filter(function(k){return k.indexOf(d)===0});
- if(d.length>=8&&pre.length)return pre.sort()[0];
- var inside=keys.filter(function(k){return d.indexOf(k)>=0});
- return inside.length?inside[0]:null;
+ var c=String(raw||"").trim().toUpperCase(),keys=Object.keys(OPS),n=normKey(c),d=n.replace(/\D/g,""),L=/^[A-Z]/.test(n)?n[0]:"";
+ if(!d)return null;
+ if(OPS[n])return n;
+ var m=c.match(/^([A-Z]?)\s*(\d{1,6})\s*[-\/. ]\s*(\d{1,2})$/);
+ if(m){if(m[1]){L=m[1];n=L+("00000"+m[2]).slice(-5)+("0"+m[3]).slice(-2)}else{L="";n=("000000"+m[2]).slice(-6)+("0"+m[3]).slice(-2)}d=n.replace(/\D/g,"")}
+ var pool=keys.filter(function(k){return(/^[A-Z]/.test(k)?k[0]:"")===L});
+ var pre=pool.filter(function(k){return k.slice(L.length).indexOf(d)===0});
+ if(d.length>=(L?7:8)&&pre.length)return pre.sort()[0];
+ var inside=pool.filter(function(k){return d.indexOf(k.slice(L.length))>=0});
+ if(inside.length)return inside[0];
+ if(!L){var lk=keys.filter(function(k){return /^[A-Z]/.test(k)&&k.slice(1)===d});if(lk.length)return lk[0]}
+ return null;
 }
 function feedback(){try{if(navigator.vibrate)navigator.vibrate(120)}catch(e){}try{var a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(function(){o.stop();a.close()},120)}catch(e){}}
 function sMsg(t){$("scanMsg").textContent=t}
@@ -687,7 +698,7 @@ $("bClear").addEventListener("click",function(){
 });
 
 /* ---------- câmera do posto: arco, presença e movimento ---------- */
-var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)",mode:"presenca"},{id:"corte_barras",name:"Corte de barras (MCB1)",mode:"presenca"},{id:"cronos1",name:"Cronos 1 (piso / degrau)",mode:"presenca"},{id:"cronos2",name:"Cronos 2 (gradil)",mode:"presenca"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)",mode:"presenca"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)",mode:"presenca"},{id:"prensa",name:"Prensa 01",mode:"presenca"},{id:"furadeira",name:"Furadeira de coluna 1",mode:"presenca"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)",mode:"presenca"},{id:"moldura",name:"Máquina de moldura",mode:"presenca"},{id:"bancada",name:"Bancada (solda / montagem)",mode:"arco"},{id:"embal",name:"Embalagem",mode:"presenca"},{id:"externo",name:"Externo (galvanização / pintura)",mode:"presenca"}];
+var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)",mode:"presenca"},{id:"corte_barras",name:"Corte de barras (MCB1)",mode:"presenca"},{id:"cronos1",name:"Cronos 1 (piso / degrau)",mode:"presenca"},{id:"cronos2",name:"Cronos 2 (gradil)",mode:"presenca"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)",mode:"presenca"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)",mode:"presenca"},{id:"prensa",name:"Prensa 01",mode:"presenca"},{id:"furadeira",name:"Furadeira de coluna 1",mode:"presenca"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)",mode:"presenca"},{id:"slitter",name:"Slitter (corte de tiras)",mode:"presenca"},{id:"moldura",name:"Máquina de moldura",mode:"presenca"},{id:"bancada",name:"Bancada (solda / montagem)",mode:"arco"},{id:"embal",name:"Embalagem",mode:"presenca"},{id:"externo",name:"Externo (galvanização / pintura)",mode:"presenca"}];
 var PKEY="perm_post_v1",PS={};
 var D={on:false,src:"sim",mode:"arco",video:null,stream:null,vt:0,t0:0,speed:30,samples:[],
  arc:false,hi:0,lo:0,burstStart:0,first:null,lastEnd:null,arcMs:0,bursts:0,pieces:0,timer:null,sim:null,lum:20,

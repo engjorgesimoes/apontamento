@@ -153,7 +153,7 @@ ul.w{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--warn)}
       <h2>2. Escolha o arquivo</h2>
       <input id="oFile" type="file" accept=".csv,.xlsx,.json,.txt">
       <label class="l" for="oMode">Ao enviar</label>
-      <select id="oMode"><option value="sub">Substituir todas as OPs da Produção</option><option value="mer">Acrescentar e atualizar (mantém as OPs que já estão lá)</option></select>
+      <select id="oMode"><option value="sub">Substituir todas as OPs da Produção (as atuais saem da lista)</option><option value="mer">Acrescentar e atualizar (mantém as OPs que já estão lá)</option></select>
       <div class="msg" id="oMsg"></div><ul class="w" id="oWarn"></ul>
       <div class="scroll" style="margin-top:10px"><table id="oPrev"></table></div>
     </div>
@@ -167,12 +167,18 @@ ul.w{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--warn)}
       <div class="st" id="oCur">Consultando...</div>
       <div style="margin-top:8px"><button class="btn" id="oReload">Atualizar</button></div>
     </div>
+    <div class="card">
+      <h2>Voltar a uma versão anterior das OPs</h2>
+      <div class="st">Cada envio guarda a versão que estava antes (as últimas 15). Se enviar um arquivo errado, volte aqui. O histórico de apontamentos (tempos já registrados) nunca é apagado pelos envios.</div>
+      <div style="margin-top:8px"><button class="btn" id="hLoad">Ver versões anteriores</button></div>
+      <div class="msg" id="hMsg"></div><ul class="w" id="hList" style="list-style:none;padding:0"></ul>
+    </div>
   </section>
 </main>
-<div style="text-align:center;font-size:11px;color:#8a877e;padding:14px 0 18px">Versão da tela: 18/12/2026 08:45</div>
+<div style="text-align:center;font-size:11px;color:#8a877e;padding:14px 0 18px">Versão da tela: 18/12/2026 13:55</div>
 <script>
 "use strict";
-var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)"},{id:"corte_barras",name:"Corte de barras (MCB1)"},{id:"cronos1",name:"Cronos 1 (piso / degrau)"},{id:"cronos2",name:"Cronos 2 (gradil)"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)"},{id:"prensa",name:"Prensa 01"},{id:"furadeira",name:"Furadeira de coluna 1"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)"},{id:"moldura",name:"Máquina de moldura"},{id:"bancada",name:"Bancada (solda / montagem)"},{id:"embal",name:"Embalagem"},{id:"externo",name:"Externo (galvanização / pintura)"}];
+var POSTOS=[{id:"corte_fios",name:"Corte de fios (MCF1)"},{id:"corte_barras",name:"Corte de barras (MCB1)"},{id:"cronos1",name:"Cronos 1 (piso / degrau)"},{id:"cronos2",name:"Cronos 2 (gradil)"},{id:"mac1",name:"Máq. automática de corte 1 (piso / degrau)"},{id:"mac2",name:"Máq. automática de corte 2 (gradil)"},{id:"prensa",name:"Prensa 01"},{id:"furadeira",name:"Furadeira de coluna 1"},{id:"eletrofundir",name:"Eletrofundir fio (Stadium)"},{id:"slitter",name:"Slitter (corte de tiras)"},{id:"moldura",name:"Máquina de moldura"},{id:"bancada",name:"Bancada (solda / montagem)"},{id:"embal",name:"Embalagem"},{id:"externo",name:"Externo (galvanização / pintura)"}];
 var COLL={},RATES={},GER=null,LB=null,CK="perm_acomp_v1",CFG={url:"",key:""},EV=[],CATO=null,lastOk=null,lastErr="",busy=false,PEND=null;
 function $(i){return document.getElementById(i)}
 function pad(n){return n<10?"0"+n:""+n}
@@ -186,7 +192,8 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 var LEGN={solda1:"Solda 1 (antigo)",corte:"Corte / serra (antigo)",furacao:"Furação (antigo)",cronear:"Cronear (antigo)"};
 function pname(id){var p=POSTOS.filter(function(x){return x.id===id})[0];return p?p.name:(LEGN[id]||String(id||"sem posto"))}
 function ago(ms){var s=Math.round((Date.now()-ms)/1000);return s<60?"há "+s+" s":s<3600?"há "+Math.round(s/60)+" min":"há "+Math.round(s/3600)+" h"}
-function label(opk,bruto){var k=String(opk||"").replace(/\D/g,"");if(k.length===11){var num=String(parseInt(k.slice(0,6),10)),seq=k.slice(8);return num+"-"+k.slice(6,8)+(seq!=="001"?"/"+seq:"")}return String(bruto||"")}
+function keyOf(v){var s=String(v==null?"":v).trim().toUpperCase().replace(/[^A-Z0-9]/g,""),l=/^[A-Z]\d/.test(s)?s[0]:"";return l+s.replace(/\D/g,"")}
+function label(opk,bruto){var s=keyOf(opk),k=s.replace(/\D/g,"");if(/^[A-Z]/.test(s)&&k.length>5){var n=k.length-5,sq=k.slice(n+2);return s[0]+k.slice(0,n)+"-"+k.slice(n,n+2)+(sq!=="001"?"/"+sq:"")}if(k.length===11){var num=String(parseInt(k.slice(0,6),10)),seq=k.slice(8);return num+"-"+k.slice(6,8)+(seq!=="001"?"/"+seq:"")}return String(bruto||"")}
 function dstr(ms){var d=new Date(ms);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes())}
 
 try{var j0=localStorage.getItem(CK);if(j0)Object.assign(CFG,JSON.parse(j0))}catch(e){}
@@ -345,7 +352,7 @@ function poll(){
 }
 function toCat(c){
  if(!c||!c.ops)return null;var o={};
- c.ops.forEach(function(x){var k=String(x.op).replace(/\D/g,"");o[k]={label:label(k,k),prod:x.produto,qty:x.qtd,ficha:x.ficha||"",prazo:x.prazo||"",pedido:x.pedido||"",ops:(x.operacoes||[]).map(function(y){return{n:y.n,t:y.t,posto:y.posto||null}})}});
+ c.ops.forEach(function(x){var k=keyOf(x.op);o[k]={label:x.label||label(k,k),prod:x.produto,qty:x.qtd,ficha:x.ficha||"",prazo:x.prazo||"",pedido:x.pedido||"",ops:(x.operacoes||[]).map(function(y){return{n:y.n,t:y.t,posto:y.posto||null}})}});
  return o;
 }
 function loadCatalog(){
@@ -506,7 +513,10 @@ function parsePrazo(v){
  return null;
 }
 function parseOp(v){
- var c=String(v==null?"":v).trim(),d=c.replace(/\D/g,"");
+ var c=String(v==null?"":v).trim().toUpperCase(),d=c.replace(/\D/g,""),ml=c.match(/^([A-Z])\s*(\d{10})$/);
+ if(ml)return ml[1]+ml[2];
+ ml=c.match(/^([A-Z])\s*(\d{1,5})\s*[-\/. ]\s*(\d{1,2})$/);
+ if(ml)return ml[1]+("00000"+ml[2]).slice(-5)+("0"+ml[3]).slice(-2)+"001";
  if(/^\d{11}$/.test(d)&&c.indexOf("-")<0)return d;
  var m=c.match(/^(\d{1,6})\s*[-\/. ]\s*(\d{1,2})$/);
  if(m)return("000000"+m[1]).slice(-6)+("0"+m[2]).slice(-2)+"001";
@@ -535,7 +545,7 @@ function buildCatalog(rows){
  var map={},ord=[],unk={};
  rows.slice(1).forEach(function(r,i){
   var ln=i+2,opk=parseOp(r[c.op]);
-  if(opk===null){err.push("Linha "+ln+': OP "'+r[c.op]+'" não reconhecida (use 11 dígitos ou o formato 3446-01).');return}
+  if(opk===null){err.push("Linha "+ln+': OP "'+r[c.op]+'" não reconhecida (use 11 dígitos, 3446-01 ou, na série M, M03818-01).');return}
   var t=parseTempo(r[c.t]);if(isNaN(t)||t<=0){err.push("Linha "+ln+': tempo "'+r[c.t]+'" inválido (use segundos, por exemplo 69).');return}
   if(t>10800)warn.push("Linha "+ln+": tempo por peça de "+fmt(t)+" parece alto. Confira se está em segundos.");
   var qtd=parseInt(String(r[c.qtd]).replace(",","."),10);if(!(qtd>0)){err.push("Linha "+ln+": quantidade inválida.");return}
@@ -591,7 +601,7 @@ $("oTpl").addEventListener("click",function(){
 $("oSend").addEventListener("click",function(){
  if(!PARSED)return;var b=$("oSend"),m=$("oSendMsg");b.disabled=true;m.className="msg";m.textContent="Enviando...";
  var go=function(cat){cat.gerado=new Date().toISOString();return post({acao:"ops",catalogo:cat}).then(function(j){
-  if(j&&j.ok){m.className="msg ok";m.textContent="Enviado: "+j.ops+" OP(s) disponíveis. Os celulares atualizam ao abrir o app ou ao tocar em Atualizar OPs.";loadCatalog();loadCur()}
+  if(j&&j.ok){m.className="msg ok";m.textContent="Enviado: "+j.ops+" OP(s) disponíveis. Os celulares atualizam ao abrir o app ou ao tocar em Atualizar OPs.";loadCatalog();loadCur();if($("hList").children.length)loadHist()}
   else{m.className="msg err";m.textContent="O script recusou: "+(j&&j.erro||"resposta inesperada");b.disabled=false}
  })};
  var p=$("oMode").value==="mer"?api("action=ops").then(function(j){var cur=(j&&j.catalogo&&j.catalogo.ops)||[],mp={};cur.forEach(function(o){mp[o.op]=o});PARSED.ops.forEach(function(o){mp[o.op]=o});return go({ops:Object.keys(mp).map(function(k){return mp[k]})})}):go(PARSED);
@@ -607,6 +617,29 @@ function loadCur(){
  }).catch(function(){$("oCur").textContent="Sem conexão."});
 }
 $("oReload").addEventListener("click",loadCur);
+function loadHist(){
+ var M=$("hMsg"),U=$("hList");M.className="msg";M.textContent="Consultando...";U.textContent="";
+ api("action=opshist").then(function(j){
+  if(!j||!j.ok){M.className="msg err";M.textContent="Não foi possível consultar. Atualize e reimplante o script (versão com histórico).";return}
+  var v=j.versoes||[];M.textContent=v.length?"":"Ainda não há versões anteriores (elas aparecem a partir do próximo envio).";
+  v.forEach(function(x){
+   var li=el("li"),t=new Date(x.id),b=el("button","btn sm","Voltar a esta versão");li.style.cssText="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)";
+   li.appendChild(el("span",null,"Antes do envio de "+(isNaN(t)?x.id:dstr(t.getTime()))+" · "+x.ops+" OP(s)"));
+   var armed=false,tm=null;
+   b.addEventListener("click",function(){
+    if(!armed){armed=true;b.textContent="Confirmar: voltar";tm=setTimeout(function(){armed=false;b.textContent="Voltar a esta versão"},6000);return}
+    clearTimeout(tm);b.disabled=true;M.className="msg";M.textContent="Voltando...";
+    post({acao:"opsvoltar",id:x.id}).then(function(r){
+     if(r&&r.ok){M.className="msg ok";M.textContent="Pronto: a Produção voltou a ver "+r.ops+" OP(s). A versão que estava no ar ficou guardada na lista.";loadCatalog();loadCur();loadHist2()}
+     else{M.className="msg err";M.textContent="O script recusou: "+(r&&r.erro||"resposta inesperada");b.disabled=false}
+    }).catch(function(){M.className="msg err";M.textContent="Falha de conexão. Nada foi alterado.";b.disabled=false});
+   });
+   li.appendChild(b);U.appendChild(li);
+  });
+ }).catch(function(){M.className="msg err";M.textContent="Sem conexão."});
+}
+function loadHist2(){var m=$("hMsg").textContent,c=$("hMsg").className;loadHist();setTimeout(function(){if(m){$("hMsg").className=c;$("hMsg").textContent=m}},900)}
+$("hLoad").addEventListener("click",loadHist);
 if(CFG.url&&CFG.key){$("tabs").hidden=false;goTab("live");poll();loadCatalog()}else showCfg();
 </script>
 </body>
